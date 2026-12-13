@@ -8,7 +8,141 @@
   <meta name="apple-mobile-web-app-title" content="穩糖生活" />
   <meta name="theme-color" content="#0f766e" />
   <title>穩糖生活 — 糖尿病前期控糖追蹤 PWA</title>
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="apple-touch-icon-pre" rel="apple-touch-icon-precomposed" sizes="180x180" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" sizes="180x180" href="" />
   <link id="manifest-link" rel="manifest" href="" />
+  <script>
+    // 同步繪製高解析度全滿版彩色 PNG 圖示（修正 iOS Safari 不支援 SVG apple-touch-icon 導致桌面圖示全白的問題）
+    (function generateAppIconsSync() {
+      function renderIconPng(size) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext("2d");
+        const s = size / 180; // 以 180x180 為設計基準比例
+
+        // 1. 全滿版直角對角漸層背景（不留透明邊，讓 iOS 自動套用圓角遮罩）
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, "#0d5c63");
+        bg.addColorStop(0.55, "#10b981");
+        bg.addColorStop(1, "#34d399");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // 左上角柔和光澤高光
+        const sheen = ctx.createRadialGradient(42 * s, 36 * s, 6 * s, 54 * s, 54 * s, 125 * s);
+        sheen.addColorStop(0, "rgba(255,255,255,0.34)");
+        sheen.addColorStop(0.55, "rgba(255,255,255,0.08)");
+        sheen.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, size, size);
+
+        // 2. 中央半透明光環與 211 餐盤三色弧線（2份蔬菜綠 / 1份蛋白金 / 1份好碳水珊瑚橘）
+        const cx = 90 * s;
+        const cy = 92 * s;
+        const r = 64 * s;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 9 * s;
+        ctx.stroke();
+
+        ctx.lineCap = "round";
+        ctx.lineWidth = 8.5 * s;
+        // 2份蔬菜：清脆嫩綠 (#86efac) — 半圓
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI * 0.85, Math.PI * 0.08);
+        ctx.strokeStyle = "#86efac";
+        ctx.stroke();
+        // 1份優質蛋白：暖陽金 (#fbbf24) — 四分之一圓
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI * 0.22, Math.PI * 0.62);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.stroke();
+        // 1份好碳水：活力珊瑚橘 (#fb7185) — 四分之一圓
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI * 0.76, Math.PI * 1.03);
+        ctx.strokeStyle = "#fb7185";
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. 右側萌發的翠綠葉片
+        ctx.save();
+        ctx.translate(109 * s, 96 * s);
+        ctx.rotate(-0.42);
+        const leafGrad = ctx.createLinearGradient(0, -18 * s, 32 * s, 14 * s);
+        leafGrad.addColorStop(0, "#bbf7d0");
+        leafGrad.addColorStop(0.5, "#10b981");
+        leafGrad.addColorStop(1, "#047857");
+        ctx.fillStyle = leafGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 4 * s);
+        ctx.bezierCurveTo(10 * s, -16 * s, 30 * s, -18 * s, 36 * s, -2 * s);
+        ctx.bezierCurveTo(26 * s, 16 * s, 8 * s, 16 * s, 0, 4 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.7)";
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(3 * s, 3 * s);
+        ctx.quadraticCurveTo(17 * s, -2 * s, 30 * s, -1 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. 中央主體：白底微珊瑚漸層血糖水滴
+        ctx.save();
+        ctx.shadowColor = "rgba(6, 78, 59, 0.28)";
+        ctx.shadowBlur = 12 * s;
+        ctx.shadowOffsetY = 5 * s;
+        const dropGrad = ctx.createLinearGradient(60 * s, 46 * s, 108 * s, 134 * s);
+        dropGrad.addColorStop(0, "#ffffff");
+        dropGrad.addColorStop(0.68, "#fff1f2");
+        dropGrad.addColorStop(1, "#fda4af");
+        ctx.fillStyle = dropGrad;
+        ctx.beginPath();
+        ctx.moveTo(86 * s, 46 * s);
+        ctx.bezierCurveTo(86 * s, 46 * s, 118 * s, 84 * s, 118 * s, 105 * s);
+        ctx.arc(86 * s, 105 * s, 32 * s, 0, Math.PI, false);
+        ctx.bezierCurveTo(54 * s, 84 * s, 86 * s, 46 * s, 86 * s, 46 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 水滴內部穩糖脈動曲線
+        ctx.save();
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 4.5 * s;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(64 * s, 106 * s);
+        ctx.lineTo(75 * s, 106 * s);
+        ctx.lineTo(81 * s, 92 * s);
+        ctx.lineTo(89 * s, 116 * s);
+        ctx.lineTo(95 * s, 102 * s);
+        ctx.lineTo(108 * s, 102 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        return c.toDataURL("image/png");
+      }
+
+      try {
+        const png180 = renderIconPng(180);
+        const png192 = renderIconPng(192);
+        const png512 = renderIconPng(512);
+        window.__APP_ICONS__ = { png180, png192, png512 };
+        const a1 = document.getElementById("apple-touch-icon-link");
+        const a2 = document.getElementById("apple-touch-icon-pre");
+        const fav = document.getElementById("favicon-link");
+        if (a1) a1.href = png180;
+        if (a2) a2.href = png180;
+        if (fav) fav.href = png180;
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       --primary: #0f766e;
@@ -73,15 +207,23 @@
     }
 
     .brand-logo {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
       background: linear-gradient(135deg, #14b8a6, #0f766e);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255,255,255,0.28);
+    }
+
+    .brand-logo img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
     }
 
     .brand-text h1 {
@@ -206,17 +348,31 @@
       align-items: center;
       gap: 6px;
       flex: 1;
+      min-width: 0;
+    }
+
+    .date-controls .btn {
+      flex-shrink: 0;
     }
 
     .date-controls input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      height: 38px;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 10px;
       font-size: 14px;
       font-weight: 700;
       color: var(--slate);
-      background: #f8fafc;
+      background-color: #f8fafc;
       font-family: inherit;
+      overflow: hidden;
+      text-align: left;
     }
 
     /* Buttons */
@@ -449,51 +605,20 @@
       align-items: center;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .badge-green { background: var(--green-bg); color: #166534; }
-    .badge-amber { background: var(--amber-bg); color: #92400e; }
-    .badge-red { background: var(--red-bg); color: #991b1b; }
-    .badge-teal { background: var(--primary-bg); color: var(--primary); }
-    .badge-slate { background: #e2e8f0; color: var(--slate-soft); }
-
-    .food-db-list {
-      max-height: 340px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fff;
-    }
-    .food-row {
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      cursor: pointer;
-    }
-    .food-row:last-child { border-bottom: none; }
-    .food-row:hover { background: #f8fafc; }
-    .food-name { font-size: 13.5px; font-weight: 700; color: var(--slate); }
-    .food-tip { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-    .food-macros {
-      text-align: right;
-      white-space: nowrap;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--slate-soft);
-    }
-
-    /* Forms */
+    /* Forms — 修正 iOS Safari input[type="date"] 寬度溢出與高度不一問題 */
     .form-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
+      align-items: end;
     }
-    .form-group { margin-bottom: 10px; }
+    .form-row > * {
+      min-width: 0;
+    }
+    .form-group {
+      margin-bottom: 10px;
+      min-width: 0;
+    }
     .form-group label {
       display: block;
       font-size: 12px;
@@ -501,17 +626,48 @@
       color: var(--slate-soft);
       margin-bottom: 4px;
     }
-    .form-group input,
+    .form-group input:not([type="checkbox"]),
     .form-group select,
     .form-group textarea {
       width: 100%;
-      padding: 9px 11px;
+      max-width: 100%;
+      min-width: 0;
+      height: 44px;
+      box-sizing: border-box;
+      padding: 9px 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
       font-size: 14px;
+      line-height: 1.25;
       color: var(--slate);
-      background: #fff;
+      background-color: #ffffff;
       font-family: inherit;
+    }
+    .form-group textarea {
+      height: auto;
+      min-height: 76px;
+    }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 44px;
+      overflow: hidden;
+      background-color: #ffffff;
+      color: var(--slate);
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
+    input[type="date"]::-webkit-datetime-edit {
+      display: block;
+      padding: 0;
+      overflow: hidden;
     }
     .form-group input:focus,
     .form-group select:focus {
@@ -687,13 +843,13 @@
   <!-- 頂部標題列 -->
   <header class="app-header">
     <div class="brand">
-      <div class="brand-logo">🌿</div>
+      <div class="brand-logo"><img id="brand-icon-img" alt="穩糖生活圖示" /></div>
       <div class="brand-text">
         <h1>穩糖生活</h1>
         <div class="sub">糖尿病前期控糖追蹤</div>
       </div>
     </div>
-    <span id="header-ver" class="ver-pill">v1.0.0</span>
+    <span id="header-ver" class="ver-pill">v1.0.1</span>
   </header>
 
   <div id="toast" class="toast"></div>
@@ -1019,16 +1175,22 @@
       <!-- 版本與 iPhone PWA 更新 -->
       <div class="card" style="border-left:4px solid var(--primary);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:15px;font-weight:800;">穩糖生活 — 本機優先 PWA</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">
-              目前版本：<strong id="set-version-text" style="color:var(--slate);">v1.0.0</strong>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img id="settings-icon-preview" alt="桌面圖示預覽" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 10px rgba(15,118,110,0.22);flex-shrink:0;" />
+            <div>
+              <div style="font-size:15px;font-weight:800;">穩糖生活 — 本機優先 PWA</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+                目前版本：<strong id="set-version-text" style="color:var(--slate);">v1.0.1</strong>
+              </div>
             </div>
           </div>
           <button class="btn btn-dark" onclick="forceReloadApp()">🔄 重新載入更新至最新版</button>
         </div>
-        <div style="font-size:11.5px;color:var(--slate-soft);background:#f8fafc;padding:9px 11px;border-radius:10px;margin-top:10px;border:1px solid var(--border);">
-          ⚠️ <strong>iPhone 主畫面資料保護提醒</strong>：所有紀錄皆 100% 儲存在手機本機 IndexedDB，不上傳任何伺服器。<strong>切勿直接刪除 iPhone 主畫面圖示以免清空本機資料庫</strong>；更新 GitHub Pages 程式碼前，建議先匯出 JSON 備份，再點擊上方按鈕刷新。
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-soft" style="flex:1;" onclick="downloadAppleTouchIcon()">⬇️ 下載桌面圖示 (apple-touch-icon.png)</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--slate-soft);background:#f8fafc;padding:9px 11px;border-radius:10px;margin-top:10px;border:1px solid var(--border);line-height:1.55;">
+          ⚠️ <strong>iPhone 主畫面圖示與資料保護提醒</strong>：所有紀錄皆 100% 儲存在手機本機 IndexedDB。若要讓 iPhone 桌面更新為新版彩色圖示，請<strong>務必先點下方「匯出 JSON 備份」</strong>，再從 Safari 重新「加入主畫面」並還原備份（切勿在未備份前直接刪除舊桌面圖示）。亦可下載上方 <code>apple-touch-icon.png</code> 放至 GitHub Pages 根目錄。
         </div>
       </div>
 
@@ -1101,7 +1263,7 @@
       </div>
 
       <div style="text-align:center;font-size:11.5px;color:var(--muted);padding:4px 0 14px;">
-        穩糖生活 <span id="footer-ver">v1.0.0</span> • Local-First Offline PWA
+        穩糖生活 <span id="footer-ver">v1.0.1</span> • Local-First Offline PWA
       </div>
     </section>
   </main>
@@ -1215,7 +1377,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.0.0";
+    const APP_VERSION = "v1.0.1";
     const DB_NAME = "SteadySugarDB";
     const DB_VERSION = 1;
 
@@ -1330,34 +1492,19 @@
     }
 
     function ensureDailyLog(dateStr) {
-      if (!state.dailyLogs[dateStr]) {
-        state.dailyLogs[dateStr] = getEmptyDailyLog(dateStr);
-      }
-      return state.dailyLogs[dateStr];
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    // ==================== 內嵌動態 PWA Manifest ====================
+    // ==================== 內嵌動態 PWA Manifest（使用真 PNG 圖示） ====================
     function setupPwaManifest() {
       try {
-        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0f766e"/><text x="96" y="122" font-size="92" text-anchor="middle" fill="#ffffff">🌿</text></svg>`;
-        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+        const icons = window.__APP_ICONS__ || {};
+        const brandImg = document.getElementById("brand-icon-img");
+        if (brandImg && icons.png180) brandImg.src = icons.png180;
+        const previewImg = document.getElementById("settings-icon-preview");
+        if (previewImg && icons.png180) previewImg.src = icons.png180;
+
+        const manifestIcons = [];
+        if (icons.png192) manifestIcons.push({ src: icons.png192, sizes: "192x192", type: "image/png", purpose: "any maskable" });
+        if (icons.png512) manifestIcons.push({ src: icons.png512, sizes: "512x512", type: "image/png", purpose: "any maskable" });
+
         const manifest = {
           name: "穩糖生活 — 糖尿病前期控糖追蹤",
           short_name: "穩糖生活",
@@ -1366,12 +1513,27 @@
           display: "standalone",
           background_color: "#f1f5f9",
           theme_color: "#0f766e",
-          icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml" }]
+          icons: manifestIcons
         };
         const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
         const url = URL.createObjectURL(blob);
         document.getElementById("manifest-link").setAttribute("href", url);
       } catch (e) {}
+    }
+
+    function downloadAppleTouchIcon() {
+      const icons = window.__APP_ICONS__ || {};
+      if (!icons.png180) {
+        showToast("圖示尚未就緒，請稍後再試");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = icons.png180;
+      a.download = "apple-touch-icon.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("已下載 180x180 彩色桌面圖示 (apple-touch-icon.png)");
     }
 
     // ==================== IndexedDB + localStorage 降級引擎 ====================
