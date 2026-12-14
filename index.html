@@ -723,6 +723,33 @@
       white-space: nowrap;
       font-family: inherit;
     }
+    .btn-del-food {
+      border: 1px solid #fecaca;
+      background: #fff5f5;
+      color: var(--red);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-del-food:active { transform: scale(0.96); }
+    .deleted-builtin-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
 
     /* 自由輸入份量倍率 */
     .mult-row {
@@ -982,7 +1009,7 @@
         <div class="sub">糖尿病前期控糖追蹤</div>
       </div>
     </div>
-    <span id="header-ver" class="ver-pill">v1.0.9</span>
+    <span id="header-ver" class="ver-pill">v1.0.10</span>
   </header>
 
   <!-- 2. 中間捲動內容區 -->
@@ -1146,6 +1173,8 @@
             <button type="button" class="pill" data-gi="red" onclick="setGiFilter('red', this)">🔴 紅燈</button>
             <button type="button" class="pill" data-gi="custom" onclick="setGiFilter('custom', this)">⭐ 自訂</button>
           </div>
+
+          <div id="deleted-builtin-bar" class="deleted-builtin-bar" style="display:none;"></div>
 
           <div id="food-db-list" class="food-db-list"></div>
         </div>
@@ -1368,7 +1397,7 @@
             <div>
               <div style="font-size:14.5px;font-weight:800;">穩糖生活 — 本機優先 PWA</div>
               <div style="font-size:12px;color:var(--muted);margin-top:2px;">
-                目前版本：<strong id="set-version-text" style="color:var(--text);">v1.0.9</strong>
+                目前版本：<strong id="set-version-text" style="color:var(--text);">v1.0.10</strong>
               </div>
               <div id="storage-status-text" style="font-size:11px;color:var(--primary);margin-top:2px;">儲存引擎：IndexedDB 本機優先</div>
             </div>
@@ -1380,7 +1409,7 @@
         </div>
 
         <div style="text-align:center;font-size:11.5px;color:var(--muted);padding:4px 0 8px;">
-          穩糖生活 <span id="footer-ver">v1.0.9</span> • Local-First Offline PWA
+          穩糖生活 <span id="footer-ver">v1.0.10</span> • Local-First Offline PWA
         </div>
       </section>
     </main>
@@ -1479,8 +1508,8 @@
         </div>
         <button type="submit" id="fe-submit-btn" class="btn btn-primary btn-block">加入目前餐次</button>
         <div id="fe-edit-actions" style="display:none;margin-top:8px;">
-          <button type="button" id="fe-delete-btn" class="btn btn-danger btn-block" style="display:none;" onclick="askDeleteCustomFood()">🗑️ 刪除此自訂餐點</button>
-          <button type="button" id="fe-revert-btn" class="btn btn-soft btn-block" style="display:none;" onclick="revertBuiltinFood()">↺ 還原內建預設</button>
+          <button type="button" id="fe-delete-btn" class="btn btn-danger btn-block" style="display:none;" onclick="askDeleteFoodFromEditor()">🗑️ 刪除此餐點</button>
+          <button type="button" id="fe-revert-btn" class="btn btn-soft btn-block" style="display:none;margin-top:8px;" onclick="revertBuiltinFood()">↺ 還原內建預設</button>
         </div>
       </form>
     </div>
@@ -1554,7 +1583,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = "v1.0.9";
+    const APP_VERSION = "v1.0.10";
     const DB_NAME = "SteadySugarDB";
     const DB_VERSION = 3;
     const LS_KEY = "SteadySugarFallback_v1";
@@ -1625,6 +1654,7 @@
       healthMetrics: [],
       customFoods: [],
       foodOverrides: {},
+      deletedBuiltinFoodIds: [],
       exercisePresets: DEFAULT_EXERCISE_PRESETS.map(p => ({ ...p }))
     };
 
@@ -1643,6 +1673,7 @@
     let metricChartType = "hba1c";
     let pendingConfirmType = null;
     let pendingDeleteFoodId = null;
+    let pendingDeleteFoodName = "";
     let toastTimer = null;
 
     // ==================== 基礎工具 ====================
@@ -1730,11 +1761,14 @@
       return `<span class="badge badge-green">🟢 低GI</span>`;
     }
     function getAllFoods() {
+      const deletedSet = new Set(Array.isArray(state.deletedBuiltinFoodIds) ? state.deletedBuiltinFoodIds : []);
       const custom = (state.customFoods || []).map(f => ({ ...f, gi: normalizeGi(f.gi), _isCustom: true, _edited: false }));
-      const builtin = BUILTIN_FOODS.map(b => {
-        const ov = state.foodOverrides && state.foodOverrides[b.id];
-        return ov ? { ...b, ...ov, id: b.id, gi: normalizeGi(ov.gi), _isCustom: false, _edited: true } : { ...b, _isCustom: false, _edited: false };
-      });
+      const builtin = BUILTIN_FOODS
+        .filter(b => !deletedSet.has(b.id))
+        .map(b => {
+          const ov = state.foodOverrides && state.foodOverrides[b.id];
+          return ov ? { ...b, ...ov, id: b.id, gi: normalizeGi(ov.gi), _isCustom: false, _edited: true } : { ...b, _isCustom: false, _edited: false };
+        });
       return [...custom, ...builtin];
     }
     function findFoodById(id) { return getAllFoods().find(f => f.id === id) || null; }
@@ -1893,10 +1927,48 @@
         state.healthMetrics = Array.isArray(p.healthMetrics) ? p.healthMetrics.sort((a, b) => b.date.localeCompare(a.date)) : [];
         state.customFoods = Array.isArray(p.customFoods) ? p.customFoods : [];
         state.foodOverrides = p.foodOverrides || {};
+        state.deletedBuiltinFoodIds = Array.isArray(p.deletedBuiltinFoodIds)
+          ? Array.from(new Set(p.deletedBuiltinFoodIds.map(String)))
+          : [];
         state.exercisePresets = Array.isArray(p.exercisePresets) && p.exercisePresets.length
           ? p.exercisePresets
           : DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
       } catch (e) {}
+    }
+
+    async function loadAllFromIDB() {
+      const profs = await idbGetAll("profile");
+      const userProf = profs.find(x => x && x.key === "user_profile");
+      if (userProf) state.profile = { ...DEFAULT_PROFILE, ...userProf };
+      const savedPresets = profs.find(x => x && x.key === "exercise_presets");
+      if (savedPresets && Array.isArray(savedPresets.items)) {
+        state.exercisePresets = savedPresets.items;
+      } else {
+        state.exercisePresets = DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
+      }
+      const savedDelBuiltin = profs.find(x => x && x.key === "deletedBuiltinFoodIds");
+      state.deletedBuiltinFoodIds = savedDelBuiltin && Array.isArray(savedDelBuiltin.items)
+        ? Array.from(new Set(savedDelBuiltin.items.map(String)))
+        : [];
+      const logs = await idbGetAll("daily_logs");
+      state.dailyLogs = {};
+      logs.forEach(l => { if (l && l.date) state.dailyLogs[l.date] = l; });
+      const metrics = await idbGetAll("health_metrics");
+      state.healthMetrics = metrics.sort((a, b) => b.date.localeCompare(a.date));
+      state.customFoods = await idbGetAll("custom_foods");
+      const ovs = await idbGetAll("food_overrides");
+      state.foodOverrides = {};
+      ovs.forEach(o => { if (o && o.id) state.foodOverrides[o.id] = o; });
+    }
+
+    async function saveExercisePresets() {
+      await idbPut("profile", { key: "exercise_presets", items: state.exercisePresets });
+    }
+
+    async function saveDeletedBuiltinFoodIds() {
+      const unique = Array.from(new Set((state.deletedBuiltinFoodIds || []).map(String)));
+      state.deletedBuiltinFoodIds = unique;
+      await idbPut("profile", { key: "deletedBuiltinFoodIds", items: unique });
     }
 
     async function loadAllFromIDB() {
@@ -2272,6 +2344,23 @@
     function renderFoodDatabase() {
       const listEl = $("food-db-list");
       if (!listEl) return;
+
+      // 顯示已刪除內建餐點還原列
+      const delBar = $("deleted-builtin-bar");
+      const delCount = Array.isArray(state.deletedBuiltinFoodIds) ? state.deletedBuiltinFoodIds.length : 0;
+      if (delBar) {
+        if (delCount > 0) {
+          delBar.style.display = "flex";
+          delBar.innerHTML = `
+            <span>已移除 <strong>${delCount}</strong> 項內建餐點</span>
+            <button type="button" class="btn btn-sm btn-soft" onclick="askConfirmAction('restoreDeletedBuiltin')">↺ 還原已刪除內建餐點</button>
+          `;
+        } else {
+          delBar.style.display = "none";
+          delBar.innerHTML = "";
+        }
+      }
+
       const kw = ($("food-search") ? $("food-search").value : "").trim().toLowerCase();
       const foods = getAllFoods().filter(f => {
         if (giFilter === "custom" && !f._isCustom) return false;
@@ -2281,7 +2370,10 @@
       });
 
       if (!foods.length) {
-        listEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:18px;">找不到符合條件的餐點，可點擊右上角「＋ 自訂餐點」新增。</div>`;
+        const restoreHtml = delCount > 0
+          ? `<div style="margin-top:8px;"><button type="button" class="btn btn-sm btn-soft" onclick="askConfirmAction('restoreDeletedBuiltin')">↺ 還原已刪除內建餐點</button></div>`
+          : "";
+        listEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:18px;">找不到符合條件的餐點，可點擊右上角「＋ 自訂餐點」新增。${restoreHtml}</div>`;
         return;
       }
 
@@ -2300,6 +2392,7 @@
                 <small>${Math.round(f.kcal)} kcal</small>
               </div>
               <button type="button" class="btn-edit-food" data-food-id="${escHtml(f.id)}" onclick="event.stopPropagation(); openEditFoodModal(this.dataset.foodId)">✎ 編輯</button>
+              <button type="button" class="btn-del-food" data-food-id="${escHtml(f.id)}" onclick="event.stopPropagation(); askDeleteFoodCatalogItem(this.dataset.foodId)" aria-label="刪除餐點">✕ 刪除</button>
             </div>
           </div>
         `;
@@ -2358,7 +2451,12 @@
     }
 
     async function confirmAddFoodFromModal() {
-      if (!selectedFood) return;
+      if (!selectedFood || !findFoodById(selectedFood.id)) {
+        selectedFood = null;
+        closeModal("portion-modal");
+        showToast("該餐點已不存在，請重新選擇");
+        return;
+      }
       if (!(selectedMult > 0)) {
         const warn = $("pm-mult-warn");
         if (warn) { warn.textContent = "請先輸入有效的正數份量倍率"; warn.style.display = "block"; }
@@ -2368,6 +2466,7 @@
       const m = selectedMult;
       log.meals[activeMeal].items.push({
         id: "mi_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        foodId: selectedFood.id,
         name: selectedFood.name,
         carbs: Math.round((Number(selectedFood.carbs) || 0) * m * 10) / 10,
         kcal: Math.round((Number(selectedFood.kcal) || 0) * m),
@@ -2422,7 +2521,7 @@
       if ($("fe-save-lib-wrap")) $("fe-save-lib-wrap").style.display = "none";
       if ($("fe-submit-btn")) $("fe-submit-btn").textContent = "💾 儲存餐點修改";
       if ($("fe-edit-actions")) $("fe-edit-actions").style.display = "block";
-      if ($("fe-delete-btn")) $("fe-delete-btn").style.display = editingIsCustom ? "block" : "none";
+      if ($("fe-delete-btn")) $("fe-delete-btn").style.display = "block";
       if ($("fe-revert-btn")) $("fe-revert-btn").style.display = (!editingIsCustom && f._edited) ? "block" : "none";
       if ($("food-editor-modal")) $("food-editor-modal").classList.add("open");
     }
@@ -2441,6 +2540,14 @@
       }
 
       if (editingFoodId) {
+        const existing = findFoodById(editingFoodId);
+        if (!existing) {
+          editingFoodId = null;
+          editingIsCustom = false;
+          closeModal("food-editor-modal");
+          showToast("該餐點已不存在，無法儲存修改");
+          return;
+        }
         if (editingIsCustom) {
           const updated = { id: editingFoodId, name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點" };
           state.customFoods = state.customFoods.map(x => x.id === editingFoodId ? updated : x);
@@ -2457,14 +2564,17 @@
       }
 
       // 新增自訂餐點並加入目前餐次
+      let savedFoodId = null;
       if ($("fe-save-lib") && $("fe-save-lib").checked) {
         const newFood = { id: "cf_" + Date.now(), name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點" };
+        savedFoodId = newFood.id;
         state.customFoods.unshift(newFood);
         await idbPut("custom_foods", newFood);
       }
       const log = ensureDailyLog(activeDate);
       log.meals[activeMeal].items.push({
         id: "mi_" + Date.now(),
+        foodId: savedFoodId,
         name,
         carbs: Math.round(carbs * 10) / 10,
         kcal: Math.round(kcal),
@@ -2479,11 +2589,50 @@
       showToast(`已加入「${name}」至${MEAL_NAMES[activeMeal]}`);
     }
 
-    function askDeleteCustomFood() {
-      if (!editingFoodId || !editingIsCustom) return;
-      pendingDeleteFoodId = editingFoodId;
-      closeModal("food-editor-modal");
+    function askDeleteFoodCatalogItem(foodId) {
+      const f = findFoodById(foodId);
+      if (!f) return;
+      pendingDeleteFoodId = f.id;
+      pendingDeleteFoodName = f.name || "此餐點";
       askConfirmAction("deleteFood");
+    }
+
+    function askDeleteFoodFromEditor() {
+      if (!editingFoodId) return;
+      const targetId = editingFoodId;
+      closeModal("food-editor-modal");
+      askDeleteFoodCatalogItem(targetId);
+    }
+
+    async function deleteFoodCatalogItem(foodId) {
+      const f = findFoodById(foodId);
+      if (!f) return;
+      if (f._isCustom) {
+        state.customFoods = (state.customFoods || []).filter(item => item.id !== f.id);
+        await idbDelete("custom_foods", f.id);
+      } else {
+        if (!Array.isArray(state.deletedBuiltinFoodIds)) state.deletedBuiltinFoodIds = [];
+        if (!state.deletedBuiltinFoodIds.includes(f.id)) {
+          state.deletedBuiltinFoodIds.push(f.id);
+        }
+        await saveDeletedBuiltinFoodIds();
+        if (state.foodOverrides && state.foodOverrides[f.id]) {
+          delete state.foodOverrides[f.id];
+          await idbDelete("food_overrides", f.id);
+        }
+      }
+      // 清理任何指向已刪除項目的彈窗與選取狀態
+      if (selectedFood && selectedFood.id === f.id) {
+        selectedFood = null;
+        closeModal("portion-modal");
+      }
+      if (editingFoodId === f.id) {
+        editingFoodId = null;
+        editingIsCustom = false;
+        closeModal("food-editor-modal");
+      }
+      renderFoodDatabase();
+      showToast(`已刪除「${f.name}」`);
     }
 
     async function revertBuiltinFood() {
@@ -3043,11 +3192,15 @@
           state.healthMetrics = (data.healthMetrics || []).sort((a, b) => b.date.localeCompare(a.date));
           state.customFoods = data.customFoods || [];
           state.foodOverrides = data.foodOverrides || {};
+          state.deletedBuiltinFoodIds = Array.isArray(data.deletedBuiltinFoodIds)
+            ? Array.from(new Set(data.deletedBuiltinFoodIds.map(String)))
+            : [];
           state.exercisePresets = Array.isArray(data.exercisePresets) && data.exercisePresets.length
             ? data.exercisePresets
             : DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
           await idbPut("profile", state.profile);
           await saveExercisePresets();
+          await saveDeletedBuiltinFoodIds();
           for (const l of Object.values(state.dailyLogs)) await idbPut("daily_logs", l);
           for (const m of state.healthMetrics) await idbPut("health_metrics", m);
           for (const f of state.customFoods) await idbPut("custom_foods", f);
@@ -3086,10 +3239,15 @@
         okBtn.className = "btn btn-danger";
         okBtn.textContent = "確定清空";
       } else if (type === "deleteFood") {
-        title.textContent = "刪除此自訂餐點？";
-        desc.textContent = "這將從「⭐ 自訂」常用食物庫中移除該餐點（不影響過去已記錄的飲食明細）。";
+        title.textContent = "確認刪除餐點項目？";
+        desc.textContent = `確定要刪除「${pendingDeleteFoodName || "此餐點"}」嗎？此操作不會影響過去已紀錄的飲食明細。`;
         okBtn.className = "btn btn-danger";
         okBtn.textContent = "確定刪除";
+      } else if (type === "restoreDeletedBuiltin") {
+        title.textContent = "還原已刪除的內建餐點？";
+        desc.textContent = "這將把所有曾移除的內建台灣外食項目重新顯示於速查清單中（不影響您目前的自訂餐點與歷史紀錄）。";
+        okBtn.className = "btn btn-primary";
+        okBtn.textContent = "確定還原";
       } else if (type === "resetExPresets") {
         title.textContent = "還原預設 6 組運動快捷？";
         desc.textContent = "這將以系統預設的 6 組運動快捷覆蓋您目前的自訂清單（不影響已儲存的歷史運動紀錄）。";
@@ -3113,11 +3271,17 @@
     async function executeConfirmAction() {
       closeModal("confirm-modal");
       if (pendingConfirmType === "deleteFood" && pendingDeleteFoodId) {
-        state.customFoods = state.customFoods.filter(f => f.id !== pendingDeleteFoodId);
-        await idbDelete("custom_foods", pendingDeleteFoodId);
+        const delId = pendingDeleteFoodId;
         pendingDeleteFoodId = null;
+        pendingDeleteFoodName = "";
+        await deleteFoodCatalogItem(delId);
+        return;
+      }
+      if (pendingConfirmType === "restoreDeletedBuiltin") {
+        state.deletedBuiltinFoodIds = [];
+        await saveDeletedBuiltinFoodIds();
         renderFoodDatabase();
-        showToast("已刪除該自訂餐點");
+        showToast("已還原所有內建餐點");
         return;
       }
       if (pendingConfirmType === "resetExPresets") {
@@ -3135,17 +3299,20 @@
         healthMetrics: [],
         customFoods: [],
         foodOverrides: {},
+        deletedBuiltinFoodIds: [],
         exercisePresets: DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }))
       };
       if (pendingConfirmType === "demo") {
         try { localStorage.removeItem(DEMO_CLEARED_KEY); } catch (e) {}
         await seedDemoData();
         await saveExercisePresets();
+        await saveDeletedBuiltinFoodIds();
         showToast("已載入示範資料");
       } else {
         try { localStorage.setItem(DEMO_CLEARED_KEY, "1"); } catch (e) {}
         await idbPut("profile", state.profile);
         await saveExercisePresets();
+        await saveDeletedBuiltinFoodIds();
         saveToLS();
         showToast("已清空所有資料，開始您的控糖旅程！");
       }
