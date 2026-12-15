@@ -63,6 +63,7 @@
     }
     html.ios-standalone, html.ios-standalone body { height: 100vh; }
 
+    /* 頁首 */
     header.app-header {
       flex-shrink: 0;
       position: relative;
@@ -83,13 +84,24 @@
     }
     .brand-logo img { width: 100%; height: 100%; display: block; object-fit: cover; }
     .brand-text h1 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .brand-text .sub { font-size: 11px; color: #99f6e4; }
-    .ver-pill {
+    .brand-text .sub { font-size: 11px; color: #99f6e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sync-pill {
       font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16); color: #ccfbf1;
-      border: 1px solid rgba(255, 255, 255, 0.24); white-space: nowrap; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.16); color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28); white-space: nowrap; cursor: pointer; font-family: inherit;
+    }
+    .sync-pill:active { transform: scale(0.96); }
+    .sync-pill.synced { background: rgba(22, 163, 74, 0.28); border-color: rgba(134, 239, 172, 0.55); color: #dcfce7; }
+    .sync-pill.dirty { background: rgba(217, 119, 6, 0.34); border-color: rgba(253, 224, 71, 0.55); color: #fef3c7; }
+    .sync-pill.error { background: rgba(220, 38, 38, 0.35); border-color: rgba(252, 165, 165, 0.65); color: #fee2e2; }
+    .ver-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); color: #ccfbf1;
+      border: 1px solid rgba(255, 255, 255, 0.22); white-space: nowrap; flex-shrink: 0;
     }
 
+    /* 捲動內容區 */
     .app-scroll {
       flex: 1 1 auto;
       min-height: 0;
@@ -102,15 +114,22 @@
     main { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
     .view { display: none; }
     .view.active { display: block; }
+    .ipad-grid-2 { display: block; }
+    .ipad-col { min-width: 0; }
 
+    /* 底部導覽列 */
     nav.bottom-nav {
       flex-shrink: 0;
       width: 100%;
       background: #ffffff;
       border-top: 1px solid var(--border);
+      padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-inner {
+      width: 100%;
+      margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
     }
     .nav-item {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -121,6 +140,7 @@
     .nav-item.active { color: var(--primary); font-weight: 700; }
     .nav-item.active .ico { background: #ccfbf1; }
 
+    /* 卡片與基本元件 */
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow);
@@ -242,14 +262,21 @@
     .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
     .form-group { margin-bottom: 10px; min-width: 0; }
     .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--text-soft); margin-bottom: 4px; }
-    input:not([type="checkbox"]):not([type="radio"]), select {
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea {
       width: 100%; max-width: 100%; min-width: 0; font-size: 16px; height: 44px; padding: 0 11px;
       border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: var(--text); font-family: inherit;
     }
-    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
+    textarea { height: auto; padding: 10px 11px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14); }
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 44px; }
+    .pw-toggle {
+      position: absolute; right: 6px; border: none; background: transparent;
+      width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 15px;
+    }
 
     /* 食物速查清單 */
-    .food-db-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: #ffffff; }
+    .food-db-list { max-height: 330px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: #ffffff; }
     .food-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 10px 11px; border-bottom: 1px solid var(--border); cursor: pointer;
@@ -301,7 +328,7 @@
       font-size: 12px; font-weight: 700; color: var(--primary); text-align: center;
     }
 
-    /* 運動快捷管理與還原 Modal */
+    /* 運動快捷與還原 */
     .ex-preset-chip.selected { background: var(--primary); border-color: var(--primary); color: #ffffff; }
     .emoji-picker-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .emoji-pick-btn {
@@ -330,6 +357,18 @@
     .restore-row:last-child { border-bottom: none; }
     .restore-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; margin: 0; }
 
+    .sync-status-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; margin-bottom: 10px; font-size: 12px; color: var(--text-soft);
+    }
+    details.guide-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; margin-top: 10px; font-size: 12px; color: var(--text-soft);
+    }
+    details.guide-box summary { font-weight: 800; color: var(--primary); cursor: pointer; }
+    details.guide-box ol { margin: 8px 0 2px; padding-left: 18px; }
+    details.guide-box li { margin-bottom: 5px; }
+
     /* Modals & Toast */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.55);
@@ -353,12 +392,33 @@
     }
     .toast.show { display: block; }
 
+    /* iPad 寬螢幕響應式微調 */
+    @media (min-width: 768px) {
+      main { max-width: 1060px; padding: 18px 20px 28px; }
+      .bottom-nav-inner { max-width: 680px; }
+      .ipad-grid-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .food-db-list { max-height: 500px; }
+      .modal-backdrop { align-items: center; padding: 20px; }
+      .modal-sheet {
+        max-width: 560px;
+        border-radius: 20px;
+        padding: 20px 22px;
+        box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28);
+      }
+    }
+
     @media print {
       html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
       header.app-header, nav.bottom-nav, .no-print, .modal-backdrop, .toast { display: none !important; }
       .app-scroll { overflow: visible !important; background: #fff !important; }
       .view { display: none !important; }
       #view-settings { display: block !important; }
+      #view-settings .ipad-grid-2 { display: block !important; }
       #view-settings .card { display: none !important; }
       #clinic-summary-card { display: block !important; border: none !important; box-shadow: none !important; }
     }
@@ -373,7 +433,10 @@
         <div class="sub">糖尿病前期控糖追蹤</div>
       </div>
     </div>
-    <span id="header-ver" class="ver-pill">v1.1.0</span>
+    <div class="header-right">
+      <button type="button" id="header-sync-pill" class="sync-pill" data-action="header-sync-click">☁️ 未設定</button>
+      <span id="header-ver" class="ver-pill">v2.0.0</span>
+    </div>
   </header>
 
   <div id="app-scroll" class="app-scroll">
@@ -400,103 +463,115 @@
           <button type="button" class="btn btn-sm btn-soft" data-action="go-today">今天</button>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span>📊 今日控糖儀表板</span><span id="dash-date-label" class="meta"></span></div>
-          <div class="metric-grid">
-            <div class="score-box">
-              <div style="font-size:12px;font-weight:700;color:var(--text-soft);">今日控糖評分</div>
-              <div style="display:flex;align-items:baseline;gap:4px;margin:4px 0;">
-                <span id="dash-score" class="score-num">0</span>
-                <span style="font-size:12px;font-weight:700;color:var(--muted);">/ 100</span>
+        <div class="ipad-grid-2">
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title"><span>📊 今日控糖儀表板</span><span id="dash-date-label" class="meta"></span></div>
+              <div class="metric-grid">
+                <div class="score-box">
+                  <div style="font-size:12px;font-weight:700;color:var(--text-soft);">今日控糖評分</div>
+                  <div style="display:flex;align-items:baseline;gap:4px;margin:4px 0;">
+                    <span id="dash-score" class="score-num">0</span>
+                    <span style="font-size:12px;font-weight:700;color:var(--muted);">/ 100</span>
+                  </div>
+                  <div id="dash-score-tag" class="badge badge-teal" style="width:fit-content;">持續加油</div>
+                </div>
+                <div class="score-box" style="background:#f8fafc;border-color:var(--border);">
+                  <div style="font-size:12px;font-weight:700;color:var(--text-soft);">本週運動進度</div>
+                  <div style="margin-top:4px;font-size:13px;font-weight:800;">有氧 <span id="dash-week-aerobic">0</span> / <span id="dash-week-aerobic-goal">150</span> 分</div>
+                  <div style="font-size:13px;font-weight:800;margin-top:2px;">肌力 <span id="dash-week-strength">0</span> / <span id="dash-week-strength-goal">2</span> 次</div>
+                  <div id="dash-week-ex-badge" class="badge badge-slate" style="margin-top:6px;width:fit-content;">進行中</div>
+                </div>
               </div>
-              <div id="dash-score-tag" class="badge badge-teal" style="width:fit-content;">持續加油</div>
+
+              <div class="prog-item">
+                <div class="prog-head"><span>🍚 今日淨碳水</span><span id="dash-carb-text">0 / 130 g</span></div>
+                <div class="prog-track"><div id="dash-carb-bar" class="prog-fill fill-green" style="width:0%;"></div></div>
+              </div>
+              <div class="prog-item">
+                <div class="prog-head"><span>🔥 今日總熱量</span><span id="dash-kcal-text">0 / 1700 kcal</span></div>
+                <div class="prog-track"><div id="dash-kcal-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
+              </div>
+              <div class="prog-item">
+                <div class="prog-head"><span>🥩 今日蛋白質</span><span id="dash-protein-text">0 / 75 g</span></div>
+                <div class="prog-track"><div id="dash-protein-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
+              </div>
             </div>
-            <div class="score-box" style="background:#f8fafc;border-color:var(--border);">
-              <div style="font-size:12px;font-weight:700;color:var(--text-soft);">本週運動進度</div>
-              <div style="margin-top:4px;font-size:13px;font-weight:800;">有氧 <span id="dash-week-aerobic">0</span> / <span id="dash-week-aerobic-goal">150</span> 分</div>
-              <div style="font-size:13px;font-weight:800;margin-top:2px;">肌力 <span id="dash-week-strength">0</span> / <span id="dash-week-strength-goal">2</span> 次</div>
-              <div id="dash-week-ex-badge" class="badge badge-slate" style="margin-top:6px;width:fit-content;">進行中</div>
+          </div>
+
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title"><span>💡 智慧動態建議（飲食＋運動）</span><span class="meta">即時計算</span></div>
+              <div class="advice-block"><div class="advice-head">🥗 每日飲食微調建議</div><p id="advice-diet" class="advice-body"></p></div>
+              <div class="advice-block"><div class="advice-head">🏃 本週運動補齊計畫</div><p id="advice-exercise" class="advice-body"></p></div>
             </div>
-          </div>
 
-          <div class="prog-item">
-            <div class="prog-head"><span>🍚 今日淨碳水</span><span id="dash-carb-text">0 / 130 g</span></div>
-            <div class="prog-track"><div id="dash-carb-bar" class="prog-fill fill-green" style="width:0%;"></div></div>
-          </div>
-          <div class="prog-item">
-            <div class="prog-head"><span>🔥 今日總熱量</span><span id="dash-kcal-text">0 / 1700 kcal</span></div>
-            <div class="prog-track"><div id="dash-kcal-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
-          </div>
-          <div class="prog-item">
-            <div class="prog-head"><span>🥩 今日蛋白質</span><span id="dash-protein-text">0 / 75 g</span></div>
-            <div class="prog-track"><div id="dash-protein-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>💡 智慧動態建議（飲食＋運動）</span><span class="meta">即時計算</span></div>
-          <div class="advice-block"><div class="advice-head">🥗 每日飲食微調建議</div><p id="advice-diet" class="advice-body"></p></div>
-          <div class="advice-block"><div class="advice-head">🏃 本週運動補齊計畫</div><p id="advice-exercise" class="advice-body"></p></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>📋 今日執行摘要</span><span id="dash-exec-meta" class="meta"></span></div>
-          <div id="dash-exec-summary" style="font-size:13px;color:var(--text-soft);margin-bottom:10px;"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" class="btn btn-soft" data-action="switch-view" data-view="diet">🥗 記錄今日飲食</button>
-            <button type="button" class="btn btn-soft" data-action="switch-view" data-view="exercise">🏃 記錄今日運動</button>
+            <div class="card">
+              <div class="card-title"><span>📋 今日執行摘要</span><span id="dash-exec-meta" class="meta"></span></div>
+              <div id="dash-exec-summary" style="font-size:13px;color:var(--text-soft);margin-bottom:10px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button type="button" class="btn btn-soft" data-action="switch-view" data-view="diet">🥗 記錄今日飲食</button>
+                <button type="button" class="btn btn-soft" data-action="switch-view" data-view="exercise">🏃 記錄今日運動</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- TAB 2: 飲食與碳水 -->
       <section id="view-diet" class="view">
-        <div class="card" style="padding:11px 14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-            <span id="diet-date-badge" class="badge badge-teal"></span>
-            <span id="diet-summary-bar" style="font-size:13px;font-weight:800;">碳水 0g ｜ 熱量 0 kcal ｜ 蛋白 0g</span>
-          </div>
-          <div class="seg-row" style="margin-bottom:0;">
-            <button type="button" class="seg-btn active" data-action="set-meal" data-meal="breakfast">早餐</button>
-            <button type="button" class="seg-btn" data-action="set-meal" data-meal="lunch">午餐</button>
-            <button type="button" class="seg-btn" data-action="set-meal" data-meal="dinner">晚餐</button>
-            <button type="button" class="seg-btn" data-action="set-meal" data-meal="snack">點心</button>
-          </div>
-        </div>
+        <div class="ipad-grid-2">
+          <div class="ipad-col">
+            <div class="card" style="padding:11px 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <span id="diet-date-badge" class="badge badge-teal"></span>
+                <span id="diet-summary-bar" style="font-size:13px;font-weight:800;">碳水 0g ｜ 熱量 0 kcal ｜ 蛋白 0g</span>
+              </div>
+              <div class="seg-row" style="margin-bottom:0;">
+                <button type="button" class="seg-btn active" data-action="set-meal" data-meal="breakfast">早餐</button>
+                <button type="button" class="seg-btn" data-action="set-meal" data-meal="lunch">午餐</button>
+                <button type="button" class="seg-btn" data-action="set-meal" data-meal="dinner">晚餐</button>
+                <button type="button" class="seg-btn" data-action="set-meal" data-meal="snack">點心</button>
+              </div>
+            </div>
 
-        <div class="card">
-          <div class="card-title"><span>🍽️ 211 餐盤與進食順序打卡</span><span id="diet-habit-meal-label" class="meta">早餐</span></div>
-          <div class="check-pills" id="checklist-211">
-            <label class="check-pill" data-key="veg"><input type="checkbox" data-habit="veg" />🥬 蔬菜 2 份</label>
-            <label class="check-pill" data-key="protein"><input type="checkbox" data-habit="protein" />🥩 優質蛋白 1 份</label>
-            <label class="check-pill" data-key="lowgi"><input type="checkbox" data-habit="lowgi" />🍚 低GI澱粉 1 份</label>
-            <label class="check-pill" data-key="order"><input type="checkbox" data-habit="order" />🥢 菜→肉→飯順序</label>
-            <label class="check-pill" data-key="nosugar"><input type="checkbox" data-habit="nosugar" />🚫 無含糖飲/甜食</label>
-          </div>
-        </div>
+            <div class="card">
+              <div class="card-title"><span>🍽️ 211 餐盤與進食順序打卡</span><span id="diet-habit-meal-label" class="meta">早餐</span></div>
+              <div class="check-pills" id="checklist-211">
+                <label class="check-pill" data-key="veg"><input type="checkbox" data-habit="veg" />🥬 蔬菜 2 份</label>
+                <label class="check-pill" data-key="protein"><input type="checkbox" data-habit="protein" />🥩 優質蛋白 1 份</label>
+                <label class="check-pill" data-key="lowgi"><input type="checkbox" data-habit="lowgi" />🍚 低GI澱粉 1 份</label>
+                <label class="check-pill" data-key="order"><input type="checkbox" data-habit="order" />🥢 菜→肉→飯順序</label>
+                <label class="check-pill" data-key="nosugar"><input type="checkbox" data-habit="nosugar" />🚫 無含糖飲/甜食</label>
+              </div>
+            </div>
 
-        <div class="card">
-          <div class="card-title"><span id="active-meal-log-title">📝 當日已紀錄飲食明細</span><span id="active-meal-subtotal" class="meta">0g 碳水 / 0 kcal</span></div>
-          <div id="active-meal-log-list"></div>
-        </div>
+            <div class="card">
+              <div class="card-title"><span>📝 當日已紀錄飲食明細</span><span id="active-meal-subtotal" class="meta">0g 碳水 / 0 kcal</span></div>
+              <div id="active-meal-log-list"></div>
+            </div>
+          </div>
 
-        <div class="card">
-          <div class="card-title">
-            <span>🚦 台灣外食紅綠燈速查＆碳水估算</span>
-            <button type="button" class="btn btn-sm btn-soft" data-action="open-custom-food">＋ 自訂餐點</button>
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title">
+                <span>🚦 台灣外食紅綠燈速查＆碳水估算</span>
+                <button type="button" class="btn btn-sm btn-soft" data-action="open-custom-food">＋ 自訂餐點</button>
+              </div>
+              <div class="form-group">
+                <input type="text" id="food-search" placeholder="搜尋便當、麵食、地瓜、豆漿、飲料..." />
+              </div>
+              <div class="pill-row">
+                <button type="button" class="pill active" data-action="set-gi" data-gi="ALL">全部</button>
+                <button type="button" class="pill" data-action="set-gi" data-gi="green">🟢 綠燈</button>
+                <button type="button" class="pill" data-action="set-gi" data-gi="yellow">🟡 黃燈</button>
+                <button type="button" class="pill" data-action="set-gi" data-gi="red">🔴 紅燈</button>
+                <button type="button" class="pill" data-action="set-gi" data-gi="custom">⭐ 自訂</button>
+              </div>
+              <div id="deleted-builtin-bar" class="deleted-builtin-bar" style="display:none;"></div>
+              <div id="food-db-list" class="food-db-list"></div>
+            </div>
           </div>
-          <div class="form-group">
-            <input type="text" id="food-search" placeholder="搜尋便當、麵食、地瓜、豆漿、飲料..." />
-          </div>
-          <div class="pill-row">
-            <button type="button" class="pill active" data-action="set-gi" data-gi="ALL">全部</button>
-            <button type="button" class="pill" data-action="set-gi" data-gi="green">🟢 綠燈</button>
-            <button type="button" class="pill" data-action="set-gi" data-gi="yellow">🟡 黃燈</button>
-            <button type="button" class="pill" data-action="set-gi" data-gi="red">🔴 紅燈</button>
-            <button type="button" class="pill" data-action="set-gi" data-gi="custom">⭐ 自訂</button>
-          </div>
-          <div id="deleted-builtin-bar" class="deleted-builtin-bar" style="display:none;"></div>
-          <div id="food-db-list" class="food-db-list"></div>
         </div>
 
         <div class="card">
@@ -519,193 +594,276 @@
 
       <!-- TAB 3: 運動與歷程 -->
       <section id="view-exercise" class="view">
-        <div class="card">
-          <div class="card-title">
-            <span>🏃 運動紀錄</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span id="ex-goal-meta" class="meta">目標：150分有氧＋2次肌力/週</span>
-              <button type="button" class="btn btn-sm btn-soft" data-action="open-ex-preset">✎ 自訂快捷</button>
-            </div>
-          </div>
-          <div id="ex-presets-row" class="pill-row"></div>
-
-          <form id="exercise-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label>運動類型</label>
-                <select id="ex-type">
-                  <option value="aerobic">有氧運動（快走/超慢跑/騎車）</option>
-                  <option value="strength">肌力訓練（深蹲/彈力帶/重訓）</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>運動名稱</label>
-                <input type="text" id="ex-name" placeholder="例如：公園快走" required />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>分鐘數</label>
-                <input type="number" id="ex-min" min="1" max="300" value="20" required />
-              </div>
-              <div class="form-group">
-                <label>日期</label>
-                <div class="date-display-wrap date-align-left">
-                  <span id="ex-date-display" class="date-display-text"></span>
-                  <input type="date" id="ex-date" required />
+        <div class="ipad-grid-2">
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title">
+                <span>🏃 運動紀錄</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="ex-goal-meta" class="meta">目標：150分有氧＋2次肌力/週</span>
+                  <button type="button" class="btn btn-sm btn-soft" data-action="open-ex-preset">✎ 自訂快捷</button>
                 </div>
               </div>
-            </div>
-            <div class="form-group">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-                <input type="checkbox" id="ex-postmeal" style="width:18px;height:18px;accent-color:var(--primary);" />
-                <span>此為餐後 30 分鐘內控糖運動</span>
-              </label>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">＋ 寫入運動紀錄</button>
-          </form>
+              <div id="ex-presets-row" class="pill-row"></div>
 
-          <div style="margin-top:13px;padding-top:10px;border-top:1px solid var(--border);">
-            <div style="font-size:13px;font-weight:800;margin-bottom:4px;">當日與本週運動明細</div>
-            <div id="week-exercise-list"></div>
+              <form id="exercise-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>運動類型</label>
+                    <select id="ex-type">
+                      <option value="aerobic">有氧運動（快走/超慢跑/騎車）</option>
+                      <option value="strength">肌力訓練（深蹲/彈力帶/重訓）</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>運動名稱</label>
+                    <input type="text" id="ex-name" placeholder="例如：公園快走" required />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>分鐘數</label>
+                    <input type="number" id="ex-min" min="1" max="300" value="20" required />
+                  </div>
+                  <div class="form-group">
+                    <label>日期</label>
+                    <div class="date-display-wrap date-align-left">
+                      <span id="ex-date-display" class="date-display-text"></span>
+                      <input type="date" id="ex-date" required />
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                    <input type="checkbox" id="ex-postmeal" style="width:18px;height:18px;accent-color:var(--primary);" />
+                    <span>此為餐後 30 分鐘內控糖運動</span>
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">＋ 寫入運動紀錄</button>
+              </form>
+
+              <div style="margin-top:13px;padding-top:10px;border-top:1px solid var(--border);">
+                <div style="font-size:13px;font-weight:800;margin-bottom:4px;">當日與本週運動明細</div>
+                <div id="week-exercise-list"></div>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div class="card">
-          <div class="card-title"><span>🏅 近 4 週運動總量與肌力達標</span></div>
-          <div id="svg-week-ex-chart" class="chart-box"></div>
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title"><span>🏅 近 4 週運動總量與肌力達標</span></div>
+              <div id="svg-week-ex-chart" class="chart-box"></div>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- TAB 4: 設定與回診 -->
       <section id="view-settings" class="view">
-        <div class="card">
-          <div class="card-title"><span>🩸 檢驗與體態數值紀錄</span><span class="meta">HbA1c / 血糖 / 體重</span></div>
-          <form id="metric-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label>檢驗／量測日期</label>
-                <div class="date-display-wrap date-align-left">
-                  <span id="hm-date-display" class="date-display-text"></span>
-                  <input type="date" id="hm-date" required />
+        <div class="ipad-grid-2">
+          <div class="ipad-col">
+            <div class="card">
+              <div class="card-title"><span>🩸 檢驗與體態數值紀錄</span><span class="meta">HbA1c / 血糖 / 體重</span></div>
+              <form id="metric-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>檢驗／量測日期</label>
+                    <div class="date-display-wrap date-align-left">
+                      <span id="hm-date-display" class="date-display-text"></span>
+                      <input type="date" id="hm-date" required />
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>糖化血色素 HbA1c (%)</label>
+                    <input type="number" step="0.1" min="3" max="18" inputmode="decimal" id="hm-hba1c" placeholder="例如 5.9" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>空腹血糖 (mg/dL)</label>
+                    <input type="number" step="1" min="40" max="500" inputmode="numeric" id="hm-fasting" placeholder="例如 104" />
+                  </div>
+                  <div class="form-group">
+                    <label>飯後 2 小時血糖 (mg/dL)</label>
+                    <input type="number" step="1" min="40" max="600" inputmode="numeric" id="hm-postmeal" placeholder="例如 138" />
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>體重 (kg)</label>
+                    <input type="number" step="0.1" min="25" max="250" inputmode="decimal" id="hm-weight" placeholder="例如 69.2" />
+                  </div>
+                  <div class="form-group">
+                    <label>腰圍 (cm)</label>
+                    <input type="number" step="0.1" min="40" max="200" inputmode="decimal" id="hm-waist" placeholder="例如 84" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>備註（選填）</label>
+                  <input type="text" id="hm-note" placeholder="例如：三個月定期抽血追蹤" />
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 儲存檢驗與體態紀錄</button>
+              </form>
+
+              <div style="margin-top:15px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <span style="font-size:13.5px;font-weight:800;">📉 長期指標趨勢</span>
+                  <div class="pill-row" style="margin:0;">
+                    <button type="button" class="pill active" id="hm-chart-hba1c" data-action="set-metric-chart" data-type="hba1c">HbA1c (%)</button>
+                    <button type="button" class="pill" id="hm-chart-weight" data-action="set-metric-chart" data-type="weight">體重 (kg)</button>
+                  </div>
+                </div>
+                <div id="svg-metric-chart" class="chart-box"></div>
+              </div>
+
+              <div style="margin-top:13px;padding-top:10px;border-top:1px solid var(--border);">
+                <div style="font-size:13px;font-weight:800;margin-bottom:4px;">歷史檢驗與體態明細</div>
+                <div id="health-metrics-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title"><span>🎯 個人控糖目標設定</span></div>
+              <div class="pill-row">
+                <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="130" data-kcal="1700" data-protein="75">溫和控糖</button>
+                <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="105" data-kcal="1550" data-protein="80">積極逆轉</button>
+                <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="155" data-kcal="1850" data-protein="70">均衡維持</button>
+              </div>
+              <form id="profile-form">
+                <div class="form-row">
+                  <div class="form-group"><label>每日淨碳水上限 (g)</label><input type="number" id="goal-carbs" min="1" max="500" required /></div>
+                  <div class="form-group"><label>每日熱量目標 (kcal)</label><input type="number" id="goal-kcal" min="1" max="5000" required /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>每日蛋白質目標 (g)</label><input type="number" id="goal-protein" min="1" max="300" required /></div>
+                  <div class="form-group"><label>每週有氧目標 (分鐘)</label><input type="number" id="goal-aerobic" min="1" max="1000" required /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>每週肌力目標 (次數)</label><input type="number" id="goal-strength" min="1" max="14" required /></div>
+                  <div class="form-group"><label>目標體重 (kg)</label><input type="number" step="0.1" id="goal-weight" min="1" max="250" required /></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">💾 儲存目標設定</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="ipad-col">
+            <!-- GitHub 私人儲存庫跨裝置同步卡片 -->
+            <div class="card" id="gh-sync-card" style="border-left:4px solid var(--primary-light);">
+              <div class="card-title">
+                <span>☁️ GitHub 私人儲存庫跨裝置同步（iPhone ↔ iPad）</span>
+                <span id="gh-sync-badge" class="badge badge-slate">未設定</span>
+              </div>
+              <div id="gh-sync-status-box" class="sync-status-box">尚未設定 GitHub 私人儲存庫同步。設定後可於 iPhone 與 iPad 間端對端加密雙向同步。</div>
+
+              <form id="gh-sync-form">
+                <div class="form-row">
+                  <div class="form-group"><label>GitHub 帳號 (Owner)</label><input type="text" id="gh-owner" placeholder="例如：yourname" autocomplete="off" /></div>
+                  <div class="form-group"><label>私人儲存庫 (Repo)</label><input type="text" id="gh-repo" placeholder="例如：steady-sugar-data" autocomplete="off" /></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>分支 (Branch)</label><input type="text" id="gh-branch" value="main" autocomplete="off" /></div>
+                  <div class="form-group"><label>資料檔名 (Path)</label><input type="text" id="gh-path" value="steady-sugar-sync.json" autocomplete="off" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Fine-grained PAT（僅存本機，絕不上傳）</label>
+                  <div class="pw-wrap">
+                    <input type="password" id="gh-token" placeholder="github_pat_..." autocomplete="off" />
+                    <button type="button" class="pw-toggle" data-action="toggle-pw" data-target="gh-token" aria-label="顯示或隱藏權杖">👁️</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>端對端加密密碼（AES-256-GCM，兩台裝置需一致）</label>
+                  <div class="pw-wrap">
+                    <input type="password" id="gh-passphrase" placeholder="請自訂一組個人加密密碼" autocomplete="off" />
+                    <button type="button" class="pw-toggle" data-action="toggle-pw" data-target="gh-passphrase" aria-label="顯示或隱藏密碼">👁️</button>
+                  </div>
+                </div>
+                <div class="form-group" style="display:flex;flex-direction:column;gap:7px;">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="gh-e2ee" checked style="width:17px;height:17px;accent-color:var(--primary);" />
+                    <span>啟用端對端加密（強烈建議開啟，雲端僅存亂碼）</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="gh-auto-pull" checked style="width:17px;height:17px;accent-color:var(--primary);" />
+                    <span>開啟／切回前景自動拉取合併</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="gh-auto-push" checked style="width:17px;height:17px;accent-color:var(--primary);" />
+                    <span>編輯紀錄後 5 秒自動加密上傳</span>
+                  </label>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                  <button type="submit" class="btn btn-primary">💾 儲存設定</button>
+                  <button type="button" class="btn btn-soft" data-action="gh-test">🔌 測試連線</button>
+                </div>
+              </form>
+
+              <button type="button" class="btn btn-dark btn-block" style="margin-bottom:8px;" data-action="gh-sync-now">🔄 立即雙向同步</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <button type="button" class="btn btn-soft" data-action="open-pair-copy">📋 複製配對碼給 iPad</button>
+                <button type="button" class="btn" data-action="open-pair-paste">📥 貼上配對碼匯入</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-block btn-sm" data-action="ask-confirm" data-confirm="forceOverwriteCloud">⚠️ 以本機覆蓋雲端（重設密碼用）</button>
+
+              <details class="guide-box">
+                <summary>📖 3 分鐘建立 GitHub 私人儲存庫與 Fine-grained PAT 步驟指南</summary>
+                <ol>
+                  <li>登入 GitHub → 右上角「＋」→ <strong>New repository</strong> → 名稱填 <code>steady-sugar-data</code> → 權限選 <strong>Private（私人）</strong> → 按 Create。</li>
+                  <li>點擊右上角頭像 → <strong>Settings</strong> → 左側最下方 <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong>。</li>
+                  <li>設定有效期限（最長 1 年）；於 <strong>Repository access</strong> 選 <strong>Only select repositories</strong> 並勾選 <code>steady-sugar-data</code>。</li>
+                  <li>展開 <strong>Repository permissions</strong> → 將 <strong>Contents</strong> 設為 <strong>Read and write</strong> → 按 Generate token 並複製 <code>github_pat_...</code> 貼回上方即可。</li>
+                </ol>
+              </details>
+            </div>
+
+            <div class="card" id="clinic-summary-card">
+              <div class="card-title"><span>📋 近 90 天回診控糖摘要</span><span class="badge badge-teal no-print">可列印 / 存 PDF</span></div>
+              <div id="clinic-summary-inline"></div>
+              <button type="button" class="btn btn-primary btn-block no-print" style="margin-top:10px;" data-action="print-summary">🖨️ 列印／另存 PDF 回診摘要</button>
+            </div>
+
+            <div class="card" style="border-left:4px solid var(--primary);">
+              <div class="card-title"><span>📱 版本更新、圖示與本機備份</span></div>
+              <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+                <img id="settings-app-icon" alt="彩色圖示預覽" style="width:54px;height:54px;border-radius:12px;box-shadow:0 3px 10px rgba(15,118,110,0.22);flex-shrink:0;" />
+                <div>
+                  <div style="font-size:14.5px;font-weight:800;">穩糖生活 — 本機優先 PWA</div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">目前版本：<strong id="set-version-text" style="color:var(--text);">v2.0.0</strong></div>
+                  <div id="storage-status-text" style="font-size:11px;color:var(--primary);margin-top:2px;">儲存引擎：IndexedDB 本機優先</div>
                 </div>
               </div>
-              <div class="form-group">
-                <label>糖化血色素 HbA1c (%)</label>
-                <input type="number" step="0.1" min="3" max="18" inputmode="decimal" id="hm-hba1c" placeholder="例如 5.9" />
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <button type="button" class="btn btn-soft" data-action="download-icon">⬇️ 下載桌面圖示</button>
+                <button type="button" class="btn btn-dark" data-action="force-reload">🔄 重新載入更新</button>
+                <button type="button" class="btn btn-dark" data-action="export-json">📤 匯出 JSON 備份</button>
+                <button type="button" class="btn" data-action="import-json">📥 匯入 JSON 還原</button>
+                <button type="button" class="btn" data-action="export-csv">📊 匯出 CSV 報表</button>
+                <button type="button" class="btn btn-soft" data-action="ask-confirm" data-confirm="demo">✨ 載入示範資料</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-block" data-action="ask-confirm" data-confirm="clear">🧹 清空本機資料</button>
+              <input type="file" id="import-json-input" accept=".json" style="display:none;" />
+              <div style="font-size:11.5px;color:var(--text-soft);background:#f8fafc;padding:9px 11px;border-radius:10px;margin-top:10px;border:1px solid var(--border);">
+                ⚠️ <strong>iOS PWA 資料保護提醒</strong>：切勿在未備份或同步前刪除主畫面圖示，否則系統會一併清除本機資料庫。JSON 備份檔不含 GitHub 權杖與加密密碼。
               </div>
             </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>空腹血糖 (mg/dL)</label>
-                <input type="number" step="1" min="40" max="500" inputmode="numeric" id="hm-fasting" placeholder="例如 104" />
-              </div>
-              <div class="form-group">
-                <label>飯後 2 小時血糖 (mg/dL)</label>
-                <input type="number" step="1" min="40" max="600" inputmode="numeric" id="hm-postmeal" placeholder="例如 138" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>體重 (kg)</label>
-                <input type="number" step="0.1" min="25" max="250" inputmode="decimal" id="hm-weight" placeholder="例如 69.2" />
-              </div>
-              <div class="form-group">
-                <label>腰圍 (cm)</label>
-                <input type="number" step="0.1" min="40" max="200" inputmode="decimal" id="hm-waist" placeholder="例如 84" />
-              </div>
-            </div>
-            <div class="form-group">
-              <label>備註（選填）</label>
-              <input type="text" id="hm-note" placeholder="例如：三個月定期抽血追蹤" />
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">💾 儲存檢驗與體態紀錄</button>
-          </form>
-
-          <div style="margin-top:15px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <span style="font-size:13.5px;font-weight:800;">📉 長期指標趨勢</span>
-              <div class="pill-row" style="margin:0;">
-                <button type="button" class="pill active" id="hm-chart-hba1c" data-action="set-metric-chart" data-type="hba1c">HbA1c (%)</button>
-                <button type="button" class="pill" id="hm-chart-weight" data-action="set-metric-chart" data-type="weight">體重 (kg)</button>
-              </div>
-            </div>
-            <div id="svg-metric-chart" class="chart-box"></div>
-          </div>
-
-          <div style="margin-top:13px;padding-top:10px;border-top:1px solid var(--border);">
-            <div style="font-size:13px;font-weight:800;margin-bottom:4px;">歷史檢驗與體態明細</div>
-            <div id="health-metrics-list"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>🎯 個人控糖目標設定</span></div>
-          <div class="pill-row">
-            <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="130" data-kcal="1700" data-protein="75">溫和控糖</button>
-            <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="105" data-kcal="1550" data-protein="80">積極逆轉</button>
-            <button type="button" class="btn btn-sm btn-soft" data-action="goal-preset" data-carbs="155" data-kcal="1850" data-protein="70">均衡維持</button>
-          </div>
-          <form id="profile-form">
-            <div class="form-row">
-              <div class="form-group"><label>每日淨碳水上限 (g)</label><input type="number" id="goal-carbs" min="1" max="500" required /></div>
-              <div class="form-group"><label>每日熱量目標 (kcal)</label><input type="number" id="goal-kcal" min="1" max="5000" required /></div>
-            </div>
-            <div class="form-row">
-              <div class="form-group"><label>每日蛋白質目標 (g)</label><input type="number" id="goal-protein" min="1" max="300" required /></div>
-              <div class="form-group"><label>每週有氧目標 (分鐘)</label><input type="number" id="goal-aerobic" min="1" max="1000" required /></div>
-            </div>
-            <div class="form-row">
-              <div class="form-group"><label>每週肌力目標 (次數)</label><input type="number" id="goal-strength" min="1" max="14" required /></div>
-              <div class="form-group"><label>目標體重 (kg)</label><input type="number" step="0.1" id="goal-weight" min="1" max="250" required /></div>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">💾 儲存目標設定</button>
-          </form>
-        </div>
-
-        <div class="card" id="clinic-summary-card">
-          <div class="card-title"><span>📋 近 90 天回診控糖摘要</span><span class="badge badge-teal no-print">可列印 / 存 PDF</span></div>
-          <div id="clinic-summary-inline"></div>
-          <button type="button" class="btn btn-primary btn-block no-print" style="margin-top:10px;" data-action="print-summary">🖨️ 列印／另存 PDF 回診摘要</button>
-        </div>
-
-        <div class="card" style="border-left:4px solid var(--primary);">
-          <div class="card-title"><span>📱 版本更新、圖示與本機備份</span></div>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-            <img id="settings-app-icon" alt="彩色圖示預覽" style="width:54px;height:54px;border-radius:12px;box-shadow:0 3px 10px rgba(15,118,110,0.22);flex-shrink:0;" />
-            <div>
-              <div style="font-size:14.5px;font-weight:800;">穩糖生活 — 本機優先 PWA</div>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">目前版本：<strong id="set-version-text" style="color:var(--text);">v1.1.0</strong></div>
-              <div id="storage-status-text" style="font-size:11px;color:var(--primary);margin-top:2px;">儲存引擎：IndexedDB 本機優先</div>
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <button type="button" class="btn btn-soft" data-action="download-icon">⬇️ 下載桌面圖示</button>
-            <button type="button" class="btn btn-dark" data-action="force-reload">🔄 重新載入更新</button>
-            <button type="button" class="btn btn-dark" data-action="export-json">📤 匯出 JSON 備份</button>
-            <button type="button" class="btn" data-action="import-json">📥 匯入 JSON 還原</button>
-            <button type="button" class="btn" data-action="export-csv">📊 匯出 CSV 報表</button>
-            <button type="button" class="btn btn-soft" data-action="ask-confirm" data-confirm="demo">✨ 載入示範資料</button>
-          </div>
-          <button type="button" class="btn btn-danger btn-block" data-action="ask-confirm" data-confirm="clear">🧹 清空全部資料</button>
-          <input type="file" id="import-json-input" accept=".json" style="display:none;" />
-          <div style="font-size:11.5px;color:var(--text-soft);background:#f8fafc;padding:9px 11px;border-radius:10px;margin-top:10px;border:1px solid var(--border);">
-            ⚠️ <strong>iOS PWA 資料保護提醒</strong>：切勿在未匯出 JSON 備份前刪除 iPhone 主畫面圖示，否則系統會一併清除本機資料庫。
           </div>
         </div>
 
         <div style="text-align:center;font-size:11.5px;color:var(--muted);padding:4px 0 8px;">
-          穩糖生活 <span id="footer-ver">v1.1.0</span> • Local-First Offline PWA
+          穩糖生活 <span id="footer-ver">v2.0.0</span> • Local-First E2EE Sync PWA
         </div>
       </section>
     </main>
   </div>
 
   <nav class="bottom-nav" aria-label="主導覽列">
-    <button type="button" class="nav-item active" data-action="switch-view" data-view="overview"><span class="ico">🏠</span><span>今日總覽</span></button>
-    <button type="button" class="nav-item" data-action="switch-view" data-view="diet"><span class="ico">🥗</span><span>飲食與碳水</span></button>
-    <button type="button" class="nav-item" data-action="switch-view" data-view="exercise"><span class="ico">📈</span><span>運動與歷程</span></button>
-    <button type="button" class="nav-item" data-action="switch-view" data-view="settings"><span class="ico">⚙️</span><span>設定與回診</span></button>
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-item active" data-action="switch-view" data-view="overview"><span class="ico">🏠</span><span>今日總覽</span></button>
+      <button type="button" class="nav-item" data-action="switch-view" data-view="diet"><span class="ico">🥗</span><span>飲食與碳水</span></button>
+      <button type="button" class="nav-item" data-action="switch-view" data-view="exercise"><span class="ico">📈</span><span>運動與歷程</span></button>
+      <button type="button" class="nav-item" data-action="switch-view" data-view="settings"><span class="ico">⚙️</span><span>設定與回診</span></button>
+    </div>
   </nav>
 
   <!-- Modal 1: 加入餐次與自由份量倍率 -->
@@ -840,7 +998,57 @@
     </div>
   </div>
 
-  <!-- Modal 5: 自訂確認對話框 -->
+  <!-- Modal 5: iPhone ↔ iPad 快速配對碼 -->
+  <div id="pair-modal" class="modal-backdrop" data-modal-backdrop="pair-modal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="pair-modal-title">📋 複製裝置配對碼</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="pair-modal">✕</button>
+      </div>
+      <div id="pair-copy-panel">
+        <p style="font-size:12.5px;color:var(--text-soft);margin:0 0 10px;">
+          複製後可透過 Apple 通用剪貼簿直接貼到 iPad 的「📥 貼上配對碼匯入」，3 秒完成同步設定。
+        </p>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="pair-include-pw" style="width:17px;height:17px;accent-color:var(--primary);" />
+            <span>一併包含端對端加密密碼（取消勾選則需於 iPad 手動輸入密碼）</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <textarea id="pair-copy-text" rows="4" readonly style="font-size:12px;font-family:ui-monospace,SFMono-Regular,monospace;"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" data-action="exec-pair-copy">📋 一鍵複製配對碼</button>
+      </div>
+      <div id="pair-paste-panel" style="display:none;">
+        <p style="font-size:12.5px;color:var(--text-soft);margin:0 0 10px;">
+          請將從 iPhone 複製的配對碼貼入下方欄位，匯入後會自動儲存並立即與雲端同步。
+        </p>
+        <div class="form-group">
+          <textarea id="pair-paste-text" rows="4" placeholder="請在此貼上配對碼（SSPAIR2:...）" style="font-size:12px;font-family:ui-monospace,SFMono-Regular,monospace;"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" data-action="exec-pair-import">📥 匯入配對設定並立即同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: JSON 匯入模式選擇（智慧合併 / 完整覆蓋） -->
+  <div id="import-mode-modal" class="modal-backdrop" data-modal-backdrop="import-mode-modal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>📥 選擇 JSON 備份匯入方式</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="import-mode-modal">✕</button>
+      </div>
+      <p id="import-mode-desc" style="font-size:13px;color:var(--text-soft);margin:0 0 14px;"></p>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <button type="button" class="btn btn-primary btn-block" data-action="exec-json-import" data-mode="merge">🤝 智慧合併（保留本機與備份雙方最新紀錄）</button>
+        <button type="button" class="btn btn-danger btn-block" data-action="exec-json-import" data-mode="overwrite">⚠️ 完整覆蓋（以備份檔完全取代本機資料）</button>
+        <button type="button" class="btn btn-block" data-action="close-modal" data-modal="import-mode-modal">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: 自訂確認對話框 -->
   <div id="confirm-modal" class="modal-backdrop" data-modal-backdrop="confirm-modal">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -858,10 +1066,12 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const APP_VERSION = "v1.1.0";
+    const APP_VERSION = "v2.0.0";
     const DB_NAME = "SteadySugarDB";
-    const DB_VERSION = 4;
+    const DB_VERSION = 5;
     const LS_KEY = "steady_sugar_v1_backup";
+    const GH_CFG_KEY = "steady_sugar_gh_sync_v2";
+    const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
     const $ = id => document.getElementById(id);
 
     const BUILTIN_FOODS = [
@@ -891,11 +1101,11 @@
       { id: "f24", name: "無糖美式咖啡／無糖綠茶", carbs: 0, kcal: 5, protein: 0, gi: "green", tip: "零糖零負擔，日常解渴與提神首選。" }
     ];
     const BUILTIN_ID_SET = new Set(BUILTIN_FOODS.map(f => f.id));
-
+    const MEAL_KEYS = ["breakfast", "lunch", "dinner", "snack"];
     const MEAL_NAMES = { breakfast: "早餐", lunch: "午餐", dinner: "晚餐", snack: "點心" };
     const DEFAULT_PROFILE = {
       key: "user_profile", dailyCarbLimit: 130, dailyKcalGoal: 1700, dailyProteinGoal: 75,
-      weeklyAerobicGoal: 150, weeklyStrengthGoal: 2, targetWeight: 66.0
+      weeklyAerobicGoal: 150, weeklyStrengthGoal: 2, targetWeight: 66.0, updatedAt: 1
     };
     const EX_PRESET_EMOJIS = ["🚶", "🏃", "👟", "🚴", "🏊", "🏋️", "💪", "🧘", "🏸", "🏓", "🥾", "💃", "🤸", "⚡"];
     const DEFAULT_EXERCISE_PRESETS = [
@@ -906,18 +1116,29 @@
       { id: "ep_5", icon: "💪", name: "深蹲彈力帶", type: "strength", min: 15, postMeal: false },
       { id: "ep_6", icon: "🚴", name: "騎車游泳", type: "aerobic", min: 30, postMeal: false }
     ];
+    const DEFAULT_GH_CFG = {
+      owner: "", repo: "", branch: "main", path: "steady-sugar-sync.json",
+      token: "", passphrase: "", e2eeEnabled: true, autoPull: true, autoPush: true, lastSyncAt: 0
+    };
 
     let db = null;
     let useLS = false;
     let appIcons = {};
+    let ghCfg = { ...DEFAULT_GH_CFG };
+    let isSyncing = false;
+    let syncDirty = false;
+    let syncLastErr = "";
+    let autoPushTimer = null;
+
     let state = {
       profile: { ...DEFAULT_PROFILE },
       dailyLogs: {},
       healthMetrics: [],
       customFoods: [],
       foodOverrides: {},
-      deletedBuiltinFoodIds: [],
+      deletedBuiltinMap: {},
       exercisePresets: DEFAULT_EXERCISE_PRESETS.map(p => ({ ...p })),
+      exercisePresetsUpdatedAt: 1,
       clearedFlag: false
     };
 
@@ -937,6 +1158,7 @@
     let pendingConfirmType = null;
     let pendingDeleteFoodId = null;
     let pendingDeleteFoodName = "";
+    let pendingImportData = null;
     let selectedRestoreIds = new Set();
     let toastTimer = null;
 
@@ -950,6 +1172,12 @@
       if (!isValidDateStr(s)) return s || "";
       const [y, m, d] = s.split("-").map(Number);
       return `${y}年${m}月${d}日`;
+    }
+    function formatTimeStr(ts) {
+      if (!ts) return "尚未同步";
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
     function syncDateDisplay(inputId, displayId) {
       const inp = $(inputId), disp = $(displayId);
@@ -981,16 +1209,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
-    }
-    function sanitizeDeletedIds(arr) {
-      if (!Array.isArray(arr)) return [];
-      const out = [], seen = new Set();
-      for (const raw of arr) {
-        const id = String(raw || "");
-        if (BUILTIN_ID_SET.has(id) && !seen.has(id)) { seen.add(id); out.push(id); }
-      }
-      return out;
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
     }
     function normalizeGi(gi) { return gi === "amber" ? "yellow" : (gi || "green"); }
     function giBadgeHtml(gi) {
@@ -1002,7 +1221,12 @@
     function getEmptyDailyLog(dateStr) {
       return {
         date: dateStr,
-        meals: { breakfast: { habits: {}, items: [] }, lunch: { habits: {}, items: [] }, dinner: { habits: {}, items: [] }, snack: { habits: {}, items: [] } },
+        meals: {
+          breakfast: { habits: {}, checksUpdatedAt: 0, items: [] },
+          lunch: { habits: {}, checksUpdatedAt: 0, items: [] },
+          dinner: { habits: {}, checksUpdatedAt: 0, items: [] },
+          snack: { habits: {}, checksUpdatedAt: 0, items: [] }
+        },
         exercises: []
       };
     }
@@ -1010,20 +1234,34 @@
       if (!state.dailyLogs[dateStr]) state.dailyLogs[dateStr] = getEmptyDailyLog(dateStr);
       const log = state.dailyLogs[dateStr];
       if (!log.meals) log.meals = {};
-      ["breakfast", "lunch", "dinner", "snack"].forEach(k => {
-        if (!log.meals[k]) log.meals[k] = { habits: {}, items: [] };
+      MEAL_KEYS.forEach(k => {
+        if (!log.meals[k]) log.meals[k] = { habits: {}, checksUpdatedAt: 0, items: [] };
         if (!log.meals[k].habits) log.meals[k].habits = {};
+        if (!Number.isFinite(log.meals[k].checksUpdatedAt)) log.meals[k].checksUpdatedAt = 0;
         if (!Array.isArray(log.meals[k].items)) log.meals[k].items = [];
       });
       if (!Array.isArray(log.exercises)) log.exercises = [];
       return log;
     }
+
+    function getDeletedBuiltinIds() {
+      const map = state.deletedBuiltinMap || {};
+      return BUILTIN_FOODS.map(f => f.id).filter(id => map[id] && map[id].deleted);
+    }
+    function getActiveCustomFoods() {
+      return (state.customFoods || []).filter(f => f && !f.deletedAt);
+    }
+    function getActiveHealthMetrics() {
+      return (state.healthMetrics || []).filter(m => m && !m.deletedAt).sort((a, b) => b.date.localeCompare(a.date));
+    }
     function getAllFoods() {
-      const delSet = new Set(sanitizeDeletedIds(state.deletedBuiltinFoodIds));
-      const custom = (state.customFoods || []).map(f => ({ ...f, gi: normalizeGi(f.gi), _isCustom: true, _edited: false }));
+      const delSet = new Set(getDeletedBuiltinIds());
+      const custom = getActiveCustomFoods().map(f => ({ ...f, gi: normalizeGi(f.gi), _isCustom: true, _edited: false }));
       const builtin = BUILTIN_FOODS.filter(b => !delSet.has(b.id)).map(b => {
         const ov = state.foodOverrides && state.foodOverrides[b.id];
-        return ov ? { ...b, ...ov, id: b.id, gi: normalizeGi(ov.gi), _isCustom: false, _edited: true } : { ...b, _isCustom: false, _edited: false };
+        return (ov && !ov.deletedAt)
+          ? { ...b, ...ov, id: b.id, gi: normalizeGi(ov.gi), _isCustom: false, _edited: true }
+          : { ...b, _isCustom: false, _edited: false };
       });
       return [...custom, ...builtin];
     }
@@ -1036,6 +1274,21 @@
       if (id === "food-editor-modal") { editingFoodId = null; editingIsCustom = false; }
       if (id === "ex-preset-modal") editingExPresetId = null;
       if (id === "restore-builtin-modal") selectedRestoreIds.clear();
+      if (id === "import-mode-modal") pendingImportData = null;
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
     }
 
     // ==================== 彩色 PNG 圖示與 PWA Manifest ====================
@@ -1080,12 +1333,19 @@
       ctx.moveTo(67 * s, 106 * s); ctx.lineTo(78 * s, 106 * s); ctx.lineTo(84 * s, 93 * s);
       ctx.lineTo(92 * s, 115 * s); ctx.lineTo(98 * s, 102 * s); ctx.lineTo(112 * s, 102 * s);
       ctx.stroke();
+
+      // 翠綠葉片點綴
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.ellipse(115 * s, 56 * s, 11 * s, 6 * s, -Math.PI / 5, 0, Math.PI * 2);
+      ctx.fill();
       return c.toDataURL("image/png");
     }
 
     function setupIconsAndManifest() {
       try {
         appIcons.png180 = drawAppIcon(180);
+        appIcons.png192 = drawAppIcon(192);
         appIcons.png512 = drawAppIcon(512);
         if (appIcons.png180) {
           if ($("apple-touch-icon")) $("apple-touch-icon").href = appIcons.png180;
@@ -1102,6 +1362,7 @@
           theme_color: "#0f5257",
           icons: [
             ...(appIcons.png180 ? [{ src: appIcons.png180, sizes: "180x180", type: "image/png", purpose: "any" }] : []),
+            ...(appIcons.png192 ? [{ src: appIcons.png192, sizes: "192x192", type: "image/png", purpose: "any" }] : []),
             ...(appIcons.png512 ? [{ src: appIcons.png512, sizes: "512x512", type: "image/png", purpose: "any maskable" }] : [])
           ]
         };
@@ -1111,7 +1372,216 @@
       } catch (e) {}
     }
 
-    // ==================== IndexedDB（SteadySugarDB）+ localStorage 雙軌儲存 ====================
+    // ==================== 資料遷移與紀錄層級智慧合併引擎 ====================
+    function normalizeDataset(raw) {
+      const now = Date.now();
+      const cutoff = now - TOMBSTONE_TTL_MS;
+      const src = raw && typeof raw === "object" ? raw : {};
+
+      const profile = { ...DEFAULT_PROFILE, ...(src.profile || {}) };
+      if (!Number.isFinite(profile.updatedAt)) profile.updatedAt = 1;
+
+      const dailyLogs = {};
+      if (src.dailyLogs && typeof src.dailyLogs === "object") {
+        Object.keys(src.dailyLogs).forEach(d => {
+          if (!isValidDateStr(d)) return;
+          const oldLog = src.dailyLogs[d] || {};
+          const log = getEmptyDailyLog(d);
+          MEAL_KEYS.forEach(mk => {
+            const m = (oldLog.meals && oldLog.meals[mk]) || {};
+            const habits = m.habits && typeof m.habits === "object" ? { ...m.habits } : {};
+            const hasAnyCheck = Object.values(habits).some(Boolean);
+            log.meals[mk] = {
+              habits,
+              checksUpdatedAt: Number.isFinite(m.checksUpdatedAt) ? m.checksUpdatedAt : (hasAnyCheck ? 1 : 0),
+              items: (Array.isArray(m.items) ? m.items : [])
+                .filter(it => it && it.id && (!it.deletedAt || it.deletedAt > cutoff))
+                .map(it => ({ ...it, updatedAt: Number.isFinite(it.updatedAt) ? it.updatedAt : 1 }))
+            };
+          });
+          log.exercises = (Array.isArray(oldLog.exercises) ? oldLog.exercises : [])
+            .filter(ex => ex && ex.id && (!ex.deletedAt || ex.deletedAt > cutoff))
+            .map(ex => ({ ...ex, updatedAt: Number.isFinite(ex.updatedAt) ? ex.updatedAt : 1 }));
+          dailyLogs[d] = log;
+        });
+      }
+
+      const healthMetrics = (Array.isArray(src.healthMetrics) ? src.healthMetrics : [])
+        .filter(m => m && m.id && (!m.deletedAt || m.deletedAt > cutoff))
+        .map(m => ({ ...m, updatedAt: Number.isFinite(m.updatedAt) ? m.updatedAt : 1 }))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+      const customFoods = (Array.isArray(src.customFoods) ? src.customFoods : [])
+        .filter(f => f && f.id && (!f.deletedAt || f.deletedAt > cutoff))
+        .map(f => ({ ...f, gi: normalizeGi(f.gi), updatedAt: Number.isFinite(f.updatedAt) ? f.updatedAt : 1 }));
+
+      const foodOverrides = {};
+      if (src.foodOverrides && typeof src.foodOverrides === "object") {
+        Object.keys(src.foodOverrides).forEach(fid => {
+          const ov = src.foodOverrides[fid];
+          if (!BUILTIN_ID_SET.has(fid) || !ov) return;
+          if (ov.deletedAt && ov.deletedAt <= cutoff) return;
+          foodOverrides[fid] = { ...ov, id: fid, gi: normalizeGi(ov.gi), updatedAt: Number.isFinite(ov.updatedAt) ? ov.updatedAt : 1 };
+        });
+      }
+
+      const deletedBuiltinMap = {};
+      if (src.deletedBuiltinMap && typeof src.deletedBuiltinMap === "object") {
+        Object.keys(src.deletedBuiltinMap).forEach(fid => {
+          const rec = src.deletedBuiltinMap[fid];
+          if (BUILTIN_ID_SET.has(fid) && rec && typeof rec === "object") {
+            deletedBuiltinMap[fid] = { deleted: Boolean(rec.deleted), updatedAt: Number.isFinite(rec.updatedAt) ? rec.updatedAt : 1 };
+          }
+        });
+      } else if (Array.isArray(src.deletedBuiltinFoodIds)) {
+        src.deletedBuiltinFoodIds.forEach(fid => {
+          if (BUILTIN_ID_SET.has(fid)) deletedBuiltinMap[fid] = { deleted: true, updatedAt: 1 };
+        });
+      }
+
+      const exercisePresets = Array.isArray(src.exercisePresets) && src.exercisePresets.length
+        ? src.exercisePresets.map(p => ({ ...p }))
+        : DEFAULT_EXERCISE_PRESETS.map(p => ({ ...p }));
+      const exercisePresetsUpdatedAt = Number.isFinite(src.exercisePresetsUpdatedAt) ? src.exercisePresetsUpdatedAt : 1;
+
+      return {
+        profile, dailyLogs, healthMetrics, customFoods, foodOverrides,
+        deletedBuiltinMap, exercisePresets, exercisePresetsUpdatedAt,
+        clearedFlag: Boolean(src.clearedFlag)
+      };
+    }
+
+    function recordTimestamp(rec) {
+      return Math.max(Number(rec && rec.updatedAt) || 0, Number(rec && rec.deletedAt) || 0);
+    }
+
+    function mergeById(localArr, remoteArr) {
+      const map = new Map();
+      (localArr || []).forEach(it => { if (it && it.id) map.set(it.id, it); });
+      (remoteArr || []).forEach(it => {
+        if (!it || !it.id) return;
+        const cur = map.get(it.id);
+        if (!cur || recordTimestamp(it) > recordTimestamp(cur)) map.set(it.id, it);
+      });
+      return Array.from(map.values());
+    }
+
+    function mergeDatasets(localRaw, remoteRaw) {
+      const L = normalizeDataset(localRaw);
+      if (!remoteRaw) return L;
+      const R = normalizeDataset(remoteRaw);
+
+      const profile = (R.profile.updatedAt || 0) > (L.profile.updatedAt || 0) ? { ...R.profile } : { ...L.profile };
+      const useRemotePresets = (R.exercisePresetsUpdatedAt || 0) > (L.exercisePresetsUpdatedAt || 0);
+      const exercisePresets = useRemotePresets ? R.exercisePresets.map(p => ({ ...p })) : L.exercisePresets.map(p => ({ ...p }));
+      const exercisePresetsUpdatedAt = useRemotePresets ? R.exercisePresetsUpdatedAt : L.exercisePresetsUpdatedAt;
+
+      const healthMetrics = mergeById(L.healthMetrics, R.healthMetrics).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const customFoods = mergeById(L.customFoods, R.customFoods);
+
+      const foodOverrides = { ...L.foodOverrides };
+      Object.keys(R.foodOverrides).forEach(fid => {
+        if (!foodOverrides[fid] || recordTimestamp(R.foodOverrides[fid]) > recordTimestamp(foodOverrides[fid])) {
+          foodOverrides[fid] = { ...R.foodOverrides[fid] };
+        }
+      });
+
+      const deletedBuiltinMap = { ...L.deletedBuiltinMap };
+      Object.keys(R.deletedBuiltinMap).forEach(fid => {
+        if (!deletedBuiltinMap[fid] || (R.deletedBuiltinMap[fid].updatedAt || 0) > (deletedBuiltinMap[fid].updatedAt || 0)) {
+          deletedBuiltinMap[fid] = { ...R.deletedBuiltinMap[fid] };
+        }
+      });
+
+      const dailyLogs = {};
+      const allDates = new Set([...Object.keys(L.dailyLogs), ...Object.keys(R.dailyLogs)]);
+      allDates.forEach(d => {
+        const dl = L.dailyLogs[d] || getEmptyDailyLog(d);
+        const dr = R.dailyLogs[d] || getEmptyDailyLog(d);
+        const mergedLog = getEmptyDailyLog(d);
+        MEAL_KEYS.forEach(mk => {
+          const ml = dl.meals[mk], mr = dr.meals[mk];
+          const useRemoteChecks = (mr.checksUpdatedAt || 0) > (ml.checksUpdatedAt || 0);
+          mergedLog.meals[mk] = {
+            habits: useRemoteChecks ? { ...mr.habits } : { ...ml.habits },
+            checksUpdatedAt: useRemoteChecks ? mr.checksUpdatedAt : ml.checksUpdatedAt,
+            items: mergeById(ml.items, mr.items)
+          };
+        });
+        mergedLog.exercises = mergeById(dl.exercises, dr.exercises);
+        dailyLogs[d] = mergedLog;
+      });
+
+      return normalizeDataset({
+        profile, dailyLogs, healthMetrics, customFoods, foodOverrides,
+        deletedBuiltinMap, exercisePresets, exercisePresetsUpdatedAt,
+        clearedFlag: L.clearedFlag && R.clearedFlag
+      });
+    }
+
+    // ==================== Web Crypto E2EE (AES-256-GCM) 與 Base64 工具 ====================
+    function u8ToB64(u8) {
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < u8.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function b64ToU8(b64) {
+      const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    }
+    function utf8ToB64(str) { return u8ToB64(new TextEncoder().encode(str)); }
+    function b64ToUtf8(b64) { return new TextDecoder().decode(b64ToU8(b64)); }
+
+    async function deriveAesKey(passphrase, saltU8) {
+      const baseKey = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(passphrase), { name: "PBKDF2" }, false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltU8, iterations: 100000, hash: "SHA-256" },
+        baseKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptPayload(dataObj, passphrase) {
+      if (!window.crypto || !window.crypto.subtle) throw new Error("此瀏覽器環境不支援 Web Crypto 加密（需 HTTPS）");
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(passphrase, salt);
+      const plainBytes = new TextEncoder().encode(JSON.stringify(dataObj));
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plainBytes);
+      return {
+        format: "steady-sugar-e2ee-v1",
+        appVersion: APP_VERSION,
+        updatedAt: new Date().toISOString(),
+        kdf: "PBKDF2-SHA256",
+        iter: 100000,
+        salt: u8ToB64(salt),
+        iv: u8ToB64(iv),
+        ciphertext: u8ToB64(new Uint8Array(cipherBuf))
+      };
+    }
+
+    async function decryptPayload(envelope, passphrase) {
+      if (!window.crypto || !window.crypto.subtle) throw new Error("此瀏覽器環境不支援 Web Crypto 解密（需 HTTPS）");
+      if (!passphrase) throw new Error("雲端檔案已加密，請輸入「端對端加密密碼」");
+      try {
+        const salt = b64ToU8(envelope.salt);
+        const iv = b64ToU8(envelope.iv);
+        const cipher = b64ToU8(envelope.ciphertext);
+        const key = await deriveAesKey(passphrase, salt);
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      } catch (err) {
+        throw new Error("解密失敗：加密密碼與雲端不一致，已中止同步以保護本機資料");
+      }
+    }
+
+    // ==================== IndexedDB + localStorage 雙軌儲存 ====================
     function openIdb(version) {
       return new Promise((resolve, reject) => {
         try {
@@ -1155,18 +1625,6 @@
         } catch (e) { resolve(); }
       });
     }
-    function idbDelete(store, key) {
-      return new Promise(resolve => {
-        saveToLS();
-        if (useLS || !db || !db.objectStoreNames.contains(store)) { resolve(); return; }
-        try {
-          const tx = db.transaction(store, "readwrite");
-          tx.objectStore(store).delete(key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-        } catch (e) { resolve(); }
-      });
-    }
     function idbClear(store) {
       return new Promise(resolve => {
         if (useLS || !db || !db.objectStoreNames.contains(store)) { resolve(); return; }
@@ -1185,41 +1643,48 @@
     function loadFromLS() {
       try {
         const raw = localStorage.getItem(LS_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        state.profile = { ...DEFAULT_PROFILE, ...(p.profile || {}) };
-        state.dailyLogs = p.dailyLogs || {};
-        state.healthMetrics = Array.isArray(p.healthMetrics) ? p.healthMetrics.sort((a, b) => b.date.localeCompare(a.date)) : [];
-        state.customFoods = Array.isArray(p.customFoods) ? p.customFoods : [];
-        state.foodOverrides = p.foodOverrides || {};
-        state.deletedBuiltinFoodIds = sanitizeDeletedIds(p.deletedBuiltinFoodIds);
-        state.exercisePresets = Array.isArray(p.exercisePresets) && p.exercisePresets.length ? p.exercisePresets : DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
-        state.clearedFlag = Boolean(p.clearedFlag);
+        if (raw) state = normalizeDataset(JSON.parse(raw));
       } catch (e) {}
+    }
+
+    async function persistEntireState() {
+      saveToLS();
+      if (useLS || !db) return;
+      for (const s of ["profile", "daily_logs", "health_metrics", "app_meta"]) await idbClear(s);
+      await idbPut("profile", state.profile);
+      for (const l of Object.values(state.dailyLogs)) await idbPut("daily_logs", l);
+      for (const m of state.healthMetrics) await idbPut("health_metrics", m);
+      await saveMeta("customFoods", state.customFoods);
+      await saveMeta("foodOverrides", state.foodOverrides);
+      await saveMeta("deletedBuiltinMap", state.deletedBuiltinMap);
+      await saveMeta("exercisePresets", state.exercisePresets);
+      await saveMeta("exercisePresetsUpdatedAt", state.exercisePresetsUpdatedAt);
+      await saveMeta("clearedFlag", state.clearedFlag);
     }
 
     async function loadAllFromIDB() {
       const profs = await idbGetAll("profile");
       const userProf = profs.find(x => x && x.key === "user_profile");
-      if (userProf) state.profile = { ...DEFAULT_PROFILE, ...userProf };
-
       const logs = await idbGetAll("daily_logs");
-      state.dailyLogs = {};
-      logs.forEach(l => { if (l && l.date) state.dailyLogs[l.date] = l; });
-
+      const dailyLogs = {};
+      logs.forEach(l => { if (l && l.date) dailyLogs[l.date] = l; });
       const metrics = await idbGetAll("health_metrics");
-      state.healthMetrics = metrics.sort((a, b) => b.date.localeCompare(a.date));
-
       const metas = await idbGetAll("app_meta");
       const metaMap = {};
       metas.forEach(m => { if (m && m.key) metaMap[m.key] = m.value; });
 
-      state.customFoods = Array.isArray(metaMap.customFoods) ? metaMap.customFoods : [];
-      state.foodOverrides = metaMap.foodOverrides && typeof metaMap.foodOverrides === "object" ? metaMap.foodOverrides : {};
-      state.deletedBuiltinFoodIds = sanitizeDeletedIds(metaMap.deletedBuiltinFoodIds);
-      state.exercisePresets = Array.isArray(metaMap.exercisePresets) && metaMap.exercisePresets.length
-        ? metaMap.exercisePresets : DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
-      state.clearedFlag = Boolean(metaMap.clearedFlag);
+      state = normalizeDataset({
+        profile: userProf || DEFAULT_PROFILE,
+        dailyLogs,
+        healthMetrics: metrics,
+        customFoods: metaMap.customFoods,
+        foodOverrides: metaMap.foodOverrides,
+        deletedBuiltinMap: metaMap.deletedBuiltinMap,
+        deletedBuiltinFoodIds: metaMap.deletedBuiltinFoodIds,
+        exercisePresets: metaMap.exercisePresets,
+        exercisePresetsUpdatedAt: metaMap.exercisePresetsUpdatedAt,
+        clearedFlag: metaMap.clearedFlag
+      });
     }
 
     async function saveMeta(key, value) {
@@ -1239,12 +1704,215 @@
       }
     }
 
+    // ==================== GitHub 私人儲存庫同步模組 ====================
+    function loadGhCfg() {
+      try {
+        const raw = localStorage.getItem(GH_CFG_KEY);
+        if (raw) ghCfg = { ...DEFAULT_GH_CFG, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+    function saveGhCfg() {
+      try { localStorage.setItem(GH_CFG_KEY, JSON.stringify(ghCfg)); } catch (e) {}
+    }
+    function isGhConfigured() {
+      return Boolean(ghCfg.owner && ghCfg.repo && ghCfg.token && (!ghCfg.e2eeEnabled || ghCfg.passphrase));
+    }
+
+    function updateSyncUI() {
+      const pill = $("header-sync-pill");
+      const badge = $("gh-sync-badge");
+      const box = $("gh-sync-status-box");
+      if (!pill) return;
+
+      pill.className = "sync-pill";
+      if (!isGhConfigured()) {
+        pill.textContent = "☁️ 未設定";
+        if (badge) { badge.className = "badge badge-slate"; badge.textContent = "未設定"; }
+        if (box) box.textContent = "尚未設定 GitHub 私人儲存庫同步。設定後可於 iPhone 與 iPad 間端對端加密雙向同步。";
+        return;
+      }
+      if (isSyncing) {
+        pill.textContent = "↻ 同步中";
+        if (badge) { badge.className = "badge badge-teal"; badge.textContent = "同步中..."; }
+        return;
+      }
+      if (!navigator.onLine) {
+        pill.textContent = "⚡ 離線";
+        if (badge) { badge.className = "badge badge-amber"; badge.textContent = "離線中"; }
+        if (box) box.textContent = `目前處於離線狀態（上次同步：${formatTimeStr(ghCfg.lastSyncAt)}）。離線紀錄皆安全存於本機，連網後自動同步。`;
+        return;
+      }
+      if (syncLastErr) {
+        pill.textContent = "⚠️ 異常";
+        pill.classList.add("error");
+        if (badge) { badge.className = "badge badge-red"; badge.textContent = "同步異常"; }
+        if (box) box.textContent = `⚠️ ${syncLastErr}（上次成功：${formatTimeStr(ghCfg.lastSyncAt)}）`;
+        return;
+      }
+      if (syncDirty) {
+        pill.textContent = "↑ 待上傳";
+        pill.classList.add("dirty");
+        if (badge) { badge.className = "badge badge-amber"; badge.textContent = "有未上傳變更"; }
+        if (box) box.textContent = `偵測到本機新紀錄，${ghCfg.autoPush ? "將於 5 秒後自動加密上傳" : "請點擊立即雙向同步"}（上次同步：${formatTimeStr(ghCfg.lastSyncAt)}）。`;
+        return;
+      }
+      pill.textContent = "✓ 已同步";
+      pill.classList.add("synced");
+      if (badge) { badge.className = "badge badge-green"; badge.textContent = "已同步"; }
+      if (box) box.textContent = `✓ 已與 ${ghCfg.owner}/${ghCfg.repo} 同步（${ghCfg.e2eeEnabled ? "AES-256-GCM 端對端加密" : "未加密"}）｜上次同步：${formatTimeStr(ghCfg.lastSyncAt)}`;
+    }
+
+    function markDirty() {
+      syncDirty = true;
+      syncLastErr = "";
+      updateSyncUI();
+      if (ghCfg.autoPush && isGhConfigured() && navigator.onLine) {
+        clearTimeout(autoPushTimer);
+        autoPushTimer = setTimeout(() => { syncWithGitHub({ manual: false }); }, 5000);
+      }
+    }
+
+    async function ghFetchContent() {
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${ghCfg.path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ghCfg.branch || "main")}`;
+      const res = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "Authorization": `Bearer ${ghCfg.token}`,
+          "Accept": "application/vnd.github+json"
+        }
+      });
+      if (res.status === 404) return { exists: false, sha: null, contentObj: null };
+      if (res.status === 401) throw new Error("Token 無效或已過期（401），請至設定更新 Fine-grained PAT");
+      if (res.status === 403) throw new Error("權限不足（403），請確認 PAT 已開啟該 Repo 的 Contents Read and write");
+      if (!res.ok) throw new Error(`讀取雲端失敗（HTTP ${res.status}）`);
+      const json = await res.json();
+      const text = b64ToUtf8(json.content || "");
+      return { exists: true, sha: json.sha, contentObj: JSON.parse(text) };
+    }
+
+    async function ghPutContent(payloadObj, sha) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${ghCfg.path.split("/").map(encodeURIComponent).join("/")}`;
+      const body = {
+        message: `sync: SteadySugar ${APP_VERSION} (${new Date().toISOString()})`,
+        content: utf8ToB64(JSON.stringify(payloadObj)),
+        branch: ghCfg.branch || "main"
+      };
+      if (sha) body.sha = sha;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${ghCfg.token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      if (res.status === 409) return { conflict: true };
+      if (res.status === 401) throw new Error("Token 無效或已過期（401）");
+      if (res.status === 403) throw new Error("無寫入權限（403），請確認 PAT 具 Contents: Read and write");
+      if (res.status === 404) throw new Error("找不到儲存庫或分支（404），請檢查 Owner / Repo / Branch");
+      if (!res.ok) throw new Error(`上傳雲端失敗（HTTP ${res.status}）`);
+      return { conflict: false };
+    }
+
+    async function testGitHubConnection() {
+      if (!ghCfg.owner || !ghCfg.repo || !ghCfg.token) {
+        showToast("請先填寫並儲存 GitHub 帳號、儲存庫與 PAT");
+        return;
+      }
+      if (!navigator.onLine) { showToast("目前離線，無法測試連線"); return; }
+      try {
+        const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}`, {
+          cache: "no-store",
+          headers: { "Authorization": `Bearer ${ghCfg.token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (res.status === 401) { showToast("連線失敗：Token 無效或已過期 (401)"); return; }
+        if (res.status === 403) { showToast("連線失敗：權限不足 (403)"); return; }
+        if (res.status === 404) { showToast("連線失敗：找不到該私人儲存庫 (404)"); return; }
+        if (!res.ok) { showToast(`連線失敗 (HTTP ${res.status})`); return; }
+        const info = await res.json();
+        showToast(`✓ 連線成功！儲存庫「${info.full_name}」${info.private ? "（私人）" : "（公開，建議改為私人）"}`);
+      } catch (err) {
+        showToast("連線失敗：請檢查網路狀態");
+      }
+    }
+
+    async function syncWithGitHub(opts = {}) {
+      const manual = Boolean(opts.manual);
+      const forceOverwrite = Boolean(opts.forceOverwrite);
+      if (isSyncing) return;
+      if (!isGhConfigured()) {
+        if (manual) showToast("請先完成 GitHub 同步設定與加密密碼");
+        updateSyncUI();
+        return;
+      }
+      if (!navigator.onLine) {
+        if (manual) showToast("目前處於離線狀態，連網後將自動同步");
+        updateSyncUI();
+        return;
+      }
+
+      clearTimeout(autoPushTimer);
+      isSyncing = true;
+      syncLastErr = "";
+      updateSyncUI();
+
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const remote = await ghFetchContent();
+          let remotePlain = null;
+
+          if (remote.exists && remote.contentObj && !forceOverwrite) {
+            if (remote.contentObj.format === "steady-sugar-e2ee-v1") {
+              remotePlain = await decryptPayload(remote.contentObj, ghCfg.passphrase);
+            } else if (remote.contentObj.data) {
+              remotePlain = remote.contentObj.data;
+            } else {
+              remotePlain = remote.contentObj;
+            }
+          }
+
+          const merged = forceOverwrite ? normalizeDataset(state) : mergeDatasets(state, remotePlain);
+          const mergedStr = JSON.stringify(merged);
+          const remoteStr = remotePlain ? JSON.stringify(normalizeDataset(remotePlain)) : "";
+
+          state = merged;
+          await persistEntireState();
+          refreshAll();
+
+          if (forceOverwrite || !remote.exists || mergedStr !== remoteStr) {
+            const outPayload = ghCfg.e2eeEnabled
+              ? await encryptPayload(merged, ghCfg.passphrase)
+              : { format: "steady-sugar-plain-v1", appVersion: APP_VERSION, updatedAt: new Date().toISOString(), data: merged };
+            const putRes = await ghPutContent(outPayload, remote.sha);
+            if (putRes.conflict) {
+              if (attempt < 2) continue;
+              throw new Error("雙裝置同時寫入衝突（409），請再點擊一次同步");
+            }
+          }
+
+          ghCfg.lastSyncAt = Date.now();
+          saveGhCfg();
+          syncDirty = false;
+          syncLastErr = "";
+          if (manual || forceOverwrite) showToast(forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端" : "✓ 雙向同步完成！");
+          break;
+        }
+      } catch (err) {
+        syncLastErr = err && err.message ? err.message : "同步發生未知錯誤";
+        if (manual || forceOverwrite) showToast(syncLastErr);
+      } finally {
+        isSyncing = false;
+        updateSyncUI();
+      }
+    }
+
+    // ==================== 示範資料 ====================
     async function seedDemoData() {
       const today = getTodayStr();
-      state.profile = { ...DEFAULT_PROFILE };
-      state.clearedFlag = false;
-      await idbPut("profile", state.profile);
-      await saveMeta("clearedFlag", false);
+      const now = Date.now();
+      state = normalizeDataset({ profile: { ...DEFAULT_PROFILE, updatedAt: now }, clearedFlag: false });
 
       const plans = [
         { off: -6, c: [26, 38, 34], k: [290, 540, 490], p: [18, 32, 26], ex: [{ type: "aerobic", name: "餐後快走", min: 20, postMeal: true }] },
@@ -1260,47 +1928,49 @@
         const log = getEmptyDailyLog(dStr);
         if (pl.c[0] > 0) {
           log.meals.breakfast.habits = { veg: true, protein: true, lowgi: true, order: true, nosugar: true };
-          log.meals.breakfast.items.push({ id: "db_" + dStr, name: "無糖豆漿＋茶葉蛋＋地瓜", carbs: pl.c[0], kcal: pl.k[0], protein: pl.p[0], gi: "green", mult: 1 });
+          log.meals.breakfast.checksUpdatedAt = now;
+          log.meals.breakfast.items.push({ id: "db_" + dStr, name: "無糖豆漿＋茶葉蛋＋地瓜", carbs: pl.c[0], kcal: pl.k[0], protein: pl.p[0], gi: "green", mult: 1, updatedAt: now });
         }
         if (pl.c[1] > 0) {
           log.meals.lunch.habits = { veg: true, protein: true, lowgi: pl.c[1] <= 45, order: true, nosugar: true };
-          log.meals.lunch.items.push({ id: "dl_" + dStr, name: pl.c[1] > 60 ? "牛肉麵（外食）" : "滷雞腿便當（去皮＋飯減半）", carbs: pl.c[1], kcal: pl.k[1], protein: pl.p[1], gi: pl.c[1] > 60 ? "red" : "green", mult: 1 });
+          log.meals.lunch.checksUpdatedAt = now;
+          log.meals.lunch.items.push({ id: "dl_" + dStr, name: pl.c[1] > 60 ? "牛肉麵（外食）" : "滷雞腿便當（去皮＋飯減半）", carbs: pl.c[1], kcal: pl.k[1], protein: pl.p[1], gi: pl.c[1] > 60 ? "red" : "green", mult: 1, updatedAt: now });
         }
         if (pl.c[2] > 0) {
           log.meals.dinner.habits = { veg: true, protein: true, lowgi: true, order: true, nosugar: true };
-          log.meals.dinner.items.push({ id: "dd_" + dStr, name: "自助餐（一主菜三配菜＋半碗飯）", carbs: pl.c[2], kcal: pl.k[2], protein: pl.p[2], gi: "green", mult: 1 });
+          log.meals.dinner.checksUpdatedAt = now;
+          log.meals.dinner.items.push({ id: "dd_" + dStr, name: "自助餐（一主菜三配菜＋半碗飯）", carbs: pl.c[2], kcal: pl.k[2], protein: pl.p[2], gi: "green", mult: 1, updatedAt: now });
         }
-        log.exercises = pl.ex.map((ex, i) => ({ id: `dex_${dStr}_${i}`, ...ex }));
+        log.exercises = pl.ex.map((ex, i) => ({ id: `dex_${dStr}_${i}`, ...ex, updatedAt: now }));
         state.dailyLogs[dStr] = log;
-        await idbPut("daily_logs", log);
       }
 
-      const demoMetrics = [
-        { id: "hm_d1", date: addDays(today, -180), hba1c: 6.3, fasting: 114, postMeal: 158, weight: 72.5, waist: 88, note: "健檢發現糖尿病前期" },
-        { id: "hm_d2", date: addDays(today, -90),  hba1c: 6.1, fasting: 108, postMeal: 146, weight: 70.8, waist: 86, note: "落實 211 餐盤與快走" },
-        { id: "hm_d3", date: addDays(today, -7),   hba1c: 5.9, fasting: 101, postMeal: 134, weight: 69.2, waist: 84, note: "持續進步中！" }
-      ];
-      state.healthMetrics = demoMetrics.sort((a, b) => b.date.localeCompare(a.date));
-      for (const m of demoMetrics) await idbPut("health_metrics", m);
-      saveToLS();
+      state.healthMetrics = [
+        { id: "hm_d1", date: addDays(today, -180), hba1c: 6.3, fasting: 114, postMeal: 158, weight: 72.5, waist: 88, note: "健檢發現糖尿病前期", updatedAt: now },
+        { id: "hm_d2", date: addDays(today, -90),  hba1c: 6.1, fasting: 108, postMeal: 146, weight: 70.8, waist: 86, note: "落實 211 餐盤與快走", updatedAt: now },
+        { id: "hm_d3", date: addDays(today, -7),   hba1c: 5.9, fasting: 101, postMeal: 134, weight: 69.2, waist: 84, note: "持續進步中！", updatedAt: now }
+      ].sort((a, b) => b.date.localeCompare(a.date));
+
+      await persistEntireState();
     }
 
     // ==================== 統計計算 ====================
     function getDaySummary(dateStr) {
       const log = state.dailyLogs[dateStr] || getEmptyDailyLog(dateStr);
       let carbs = 0, kcal = 0, protein = 0, habitChecks = 0, habitPossible = 0, itemCount = 0;
-      ["breakfast", "lunch", "dinner", "snack"].forEach(m => {
+      MEAL_KEYS.forEach(m => {
         const meal = (log.meals && log.meals[m]) || { habits: {}, items: [] };
-        (meal.items || []).forEach(it => {
+        const activeItems = (meal.items || []).filter(it => it && !it.deletedAt);
+        activeItems.forEach(it => {
           carbs += Number(it.carbs) || 0;
           kcal += Number(it.kcal) || 0;
           protein += Number(it.protein) || 0;
           itemCount++;
         });
         const chk = Object.values(meal.habits || {}).filter(Boolean).length;
-        if ((meal.items && meal.items.length > 0) || chk > 0) { habitPossible += 5; habitChecks += chk; }
+        if (activeItems.length > 0 || chk > 0) { habitPossible += 5; habitChecks += chk; }
       });
-      const exList = Array.isArray(log.exercises) ? log.exercises : [];
+      const exList = (Array.isArray(log.exercises) ? log.exercises : []).filter(e => e && !e.deletedAt);
       const aerobicMin = exList.filter(e => e.type === "aerobic").reduce((s, e) => s + (Number(e.min) || 0), 0);
       const strengthCount = exList.filter(e => e.type === "strength").length;
       const totalExMin = exList.reduce((s, e) => s + (Number(e.min) || 0), 0);
@@ -1328,7 +1998,7 @@
         const dStr = addDays(startStr, i);
         const log = state.dailyLogs[dStr];
         if (log && Array.isArray(log.exercises)) {
-          log.exercises.forEach(ex => {
+          log.exercises.filter(ex => ex && !ex.deletedAt).forEach(ex => {
             if (ex.type === "aerobic") aerobicMin += Number(ex.min) || 0;
             if (ex.type === "strength") strengthCount += 1;
             list.push({ ...ex, date: dStr });
@@ -1361,6 +2031,7 @@
       try { renderDiet(); } catch (e) {}
       try { renderExercise(); } catch (e) {}
       try { renderSettings(); } catch (e) {}
+      try { updateSyncUI(); } catch (e) {}
     }
 
     // ==================== TAB 1: 今日總覽 ====================
@@ -1371,7 +2042,7 @@
 
       if ($("dash-date-label")) $("dash-date-label").textContent = activeDate === getTodayStr() ? `${activeDate}（今天）` : activeDate;
 
-      const latest = state.healthMetrics[0];
+      const latest = getActiveHealthMetrics()[0];
       const alertBox = $("home-medical-alert"), alertTxt = $("home-medical-alert-text");
       if (alertBox && alertTxt) {
         if (latest && ((latest.hba1c && latest.hba1c >= 6.5) || (latest.fasting && latest.fasting >= 126) || (latest.postMeal && latest.postMeal >= 200))) {
@@ -1484,8 +2155,8 @@
     function renderActiveMealLogs() {
       const log = ensureDailyLog(activeDate);
       const allItems = [];
-      ["breakfast", "lunch", "dinner", "snack"].forEach(mk => {
-        (log.meals[mk].items || []).forEach(it => allItems.push({ ...it, _meal: mk }));
+      MEAL_KEYS.forEach(mk => {
+        (log.meals[mk].items || []).filter(it => it && !it.deletedAt).forEach(it => allItems.push({ ...it, _meal: mk }));
       });
       const subC = allItems.reduce((s, i) => s + (Number(i.carbs) || 0), 0);
       const subK = allItems.reduce((s, i) => s + (Number(i.kcal) || 0), 0);
@@ -1494,7 +2165,7 @@
       const listEl = $("active-meal-log-list");
       if (!listEl) return;
       if (!allItems.length) {
-        listEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:10px;">當日尚無飲食紀錄，可從下方食物庫點選加入。</div>`;
+        listEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:10px;">當日尚無飲食紀錄，可從食物庫點選加入。</div>`;
         return;
       }
       listEl.innerHTML = allItems.map(it => {
@@ -1514,13 +2185,12 @@
     function renderFoodDatabase() {
       const listEl = $("food-db-list");
       if (!listEl) return;
-      state.deletedBuiltinFoodIds = sanitizeDeletedIds(state.deletedBuiltinFoodIds);
-      const delCount = state.deletedBuiltinFoodIds.length;
+      const delIds = getDeletedBuiltinIds();
       const delBar = $("deleted-builtin-bar");
       if (delBar) {
-        if (delCount > 0) {
+        if (delIds.length > 0) {
           delBar.style.display = "flex";
-          delBar.innerHTML = `<span>已移除 <strong>${delCount}</strong> 項內建餐點</span><button type="button" class="btn btn-sm btn-soft" data-action="open-restore-builtin">↺ 還原已刪除內建餐點</button>`;
+          delBar.innerHTML = `<span>已移除 <strong>${delIds.length}</strong> 項內建餐點</span><button type="button" class="btn btn-sm btn-soft" data-action="open-restore-builtin">↺ 還原已刪除內建餐點</button>`;
         } else {
           delBar.style.display = "none";
           delBar.innerHTML = "";
@@ -1613,7 +2283,7 @@
     }
 
     function renderRestoreBuiltinList() {
-      const delSet = new Set(sanitizeDeletedIds(state.deletedBuiltinFoodIds));
+      const delSet = new Set(getDeletedBuiltinIds());
       const allDel = BUILTIN_FOODS.filter(b => delSet.has(b.id));
       for (const id of Array.from(selectedRestoreIds)) { if (!delSet.has(id)) selectedRestoreIds.delete(id); }
 
@@ -1799,14 +2469,27 @@
       $("goal-strength").value = p.weeklyStrengthGoal;
       $("goal-weight").value = p.targetWeight || 66.0;
 
+      // 填入 GitHub 同步表單
+      $("gh-owner").value = ghCfg.owner || "";
+      $("gh-repo").value = ghCfg.repo || "";
+      $("gh-branch").value = ghCfg.branch || "main";
+      $("gh-path").value = ghCfg.path || "steady-sugar-sync.json";
+      $("gh-token").value = ghCfg.token || "";
+      $("gh-passphrase").value = ghCfg.passphrase || "";
+      $("gh-e2ee").checked = ghCfg.e2eeEnabled !== false;
+      $("gh-auto-pull").checked = ghCfg.autoPull !== false;
+      $("gh-auto-push").checked = ghCfg.autoPush !== false;
+
       renderHealthMetrics();
       renderClinicSummary();
+      updateSyncUI();
     }
 
     function renderHealthMetrics() {
-      $("health-metrics-list").innerHTML = !state.healthMetrics.length
+      const list = getActiveHealthMetrics();
+      $("health-metrics-list").innerHTML = !list.length
         ? `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:8px;">尚無檢驗與體態紀錄</div>`
-        : state.healthMetrics.map(m => {
+        : list.map(m => {
           const tags = [];
           if (m.hba1c) tags.push(`<span class="badge ${m.hba1c >= 6.5 ? "badge-red" : m.hba1c >= 5.7 ? "badge-amber" : "badge-green"}">HbA1c ${m.hba1c}%</span>`);
           if (m.fasting) tags.push(`<span class="badge ${m.fasting >= 126 ? "badge-red" : m.fasting >= 100 ? "badge-amber" : "badge-green"}">空腹 ${m.fasting}</span>`);
@@ -1829,7 +2512,7 @@
     function renderMetricSvgChart() {
       const box = $("svg-metric-chart");
       if (!box) return;
-      const pts = state.healthMetrics
+      const pts = getActiveHealthMetrics()
         .filter(m => metricChartType === "hba1c" ? m.hba1c != null : m.weight != null)
         .slice().sort((a, b) => a.date.localeCompare(b.date));
       if (!pts.length) {
@@ -1886,7 +2569,7 @@
       }
       const avgC = days ? Math.round(tC / days) : 0, avgK = days ? Math.round(tK / days) : 0;
       const rate211 = hPos ? Math.round((hChk / hPos) * 100) : 0;
-      const latest = state.healthMetrics[0];
+      const latest = getActiveHealthMetrics()[0];
       $("clinic-summary-inline").innerHTML = `
         <div class="metric-grid" style="margin-bottom:8px;">
           <div class="score-box">
@@ -1906,17 +2589,17 @@
       `;
     }
 
-    // ==================== 確認視窗與資料操作 ====================
+    // ==================== 確認視窗與配對碼 ====================
     function openConfirm(type) {
       pendingConfirmType = type;
       const title = $("confirm-title"), desc = $("confirm-desc"), ok = $("confirm-ok-btn");
       if (type === "clear") {
-        title.textContent = "確認清空全部資料？";
-        desc.textContent = "這將清除所有飲食、運動、檢驗與自訂項目（建議先匯出 JSON 備份）。";
+        title.textContent = "確認清空本機資料？";
+        desc.textContent = "這將清除本機所有飲食、運動、檢驗與自訂項目（不會清除 GitHub 同步設定；建議先匯出 JSON 備份）。";
         ok.className = "btn btn-danger"; ok.textContent = "確定清空";
       } else if (type === "deleteFood") {
         title.textContent = "確認刪除餐點項目？";
-        desc.textContent = `確定要刪除「${pendingDeleteFoodName}」嗎？此操作不會影響過去已紀錄的飲食明細。`;
+        desc.textContent = `確定要刪除「${pendingDeleteFoodName}」嗎？此操作不會影響過去已紀錄的飲食明細，且會同步至其他裝置。`;
         ok.className = "btn btn-danger"; ok.textContent = "確定刪除";
       } else if (type === "restoreAllBuiltin") {
         title.textContent = "全部還原已刪除內建餐點？";
@@ -1926,9 +2609,13 @@
         title.textContent = "還原預設 6 組運動快捷？";
         desc.textContent = "將以預設 6 組快捷覆蓋目前自訂清單（不影響歷史運動紀錄）。";
         ok.className = "btn btn-primary"; ok.textContent = "確定還原";
+      } else if (type === "forceOverwriteCloud") {
+        title.textContent = "⚠️ 以本機資料覆蓋雲端？";
+        desc.textContent = "這將忽略雲端現有檔案，直接以這台裝置目前的資料與新密碼重新加密上傳至 GitHub（適用於忘記舊密碼重設）。";
+        ok.className = "btn btn-danger"; ok.textContent = "確定覆蓋雲端";
       } else {
         title.textContent = "載入示範資料？";
-        desc.textContent = "這將覆蓋目前資料並寫入 7 天飲食運動與 3 筆歷史 HbA1c 示範紀錄。";
+        desc.textContent = "這將覆蓋本機目前資料並寫入 7 天飲食運動與 3 筆歷史 HbA1c 示範紀錄。";
         ok.className = "btn btn-primary"; ok.textContent = "確定載入";
       }
       $("confirm-modal").classList.add("open");
@@ -1936,59 +2623,72 @@
 
     async function executeConfirm() {
       closeModal("confirm-modal");
+      const now = Date.now();
       if (pendingConfirmType === "deleteFood" && pendingDeleteFoodId) {
         const f = findFoodById(pendingDeleteFoodId);
         pendingDeleteFoodId = null;
         if (!f) return;
         if (f._isCustom) {
-          state.customFoods = state.customFoods.filter(x => x.id !== f.id);
+          state.customFoods = state.customFoods.map(x => x.id === f.id ? { ...x, deletedAt: now, updatedAt: now } : x);
           await saveMeta("customFoods", state.customFoods);
         } else {
-          state.deletedBuiltinFoodIds = sanitizeDeletedIds([...state.deletedBuiltinFoodIds, f.id]);
-          await saveMeta("deletedBuiltinFoodIds", state.deletedBuiltinFoodIds);
-          if (state.foodOverrides[f.id]) {
-            delete state.foodOverrides[f.id];
-            await saveMeta("foodOverrides", state.foodOverrides);
-          }
+          state.deletedBuiltinMap[f.id] = { deleted: true, updatedAt: now };
+          await saveMeta("deletedBuiltinMap", state.deletedBuiltinMap);
         }
         if (selectedFood && selectedFood.id === f.id) closeModal("portion-modal");
         if (editingFoodId === f.id) closeModal("food-editor-modal");
         renderFoodDatabase();
+        markDirty();
         showToast(`已刪除「${f.name}」`);
         return;
       }
       if (pendingConfirmType === "restoreAllBuiltin") {
-        state.deletedBuiltinFoodIds = [];
-        await saveMeta("deletedBuiltinFoodIds", []);
+        getDeletedBuiltinIds().forEach(id => { state.deletedBuiltinMap[id] = { deleted: false, updatedAt: now }; });
+        await saveMeta("deletedBuiltinMap", state.deletedBuiltinMap);
         renderFoodDatabase();
+        markDirty();
         showToast("已還原所有內建餐點");
         return;
       }
       if (pendingConfirmType === "resetExPresets") {
         state.exercisePresets = DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
+        state.exercisePresetsUpdatedAt = now;
         selectedExPresetId = null;
         await saveMeta("exercisePresets", state.exercisePresets);
+        await saveMeta("exercisePresetsUpdatedAt", state.exercisePresetsUpdatedAt);
         renderExercisePresets();
+        markDirty();
         showToast("已還原預設 6 組運動快捷");
         return;
       }
-      for (const s of ["profile", "daily_logs", "health_metrics", "app_meta"]) await idbClear(s);
-      state = {
-        profile: { ...DEFAULT_PROFILE }, dailyLogs: {}, healthMetrics: [],
-        customFoods: [], foodOverrides: {}, deletedBuiltinFoodIds: [],
-        exercisePresets: DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x })), clearedFlag: pendingConfirmType === "clear"
-      };
+      if (pendingConfirmType === "forceOverwriteCloud") {
+        await syncWithGitHub({ manual: true, forceOverwrite: true });
+        return;
+      }
       if (pendingConfirmType === "demo") {
         await seedDemoData();
+        refreshAll();
+        markDirty();
         showToast("已載入示範資料");
-      } else {
-        await idbPut("profile", state.profile);
-        await saveMeta("clearedFlag", true);
-        await saveMeta("exercisePresets", state.exercisePresets);
-        saveToLS();
-        showToast("已清空全部資料");
+        return;
       }
-      refreshAll();
+      if (pendingConfirmType === "clear") {
+        state = normalizeDataset({ profile: { ...DEFAULT_PROFILE, updatedAt: now }, clearedFlag: true });
+        await persistEntireState();
+        refreshAll();
+        showToast("已清空本機資料");
+      }
+    }
+
+    function refreshPairCopyText() {
+      const includePw = $("pair-include-pw") && $("pair-include-pw").checked;
+      const obj = {
+        owner: ghCfg.owner, repo: ghCfg.repo, branch: ghCfg.branch || "main",
+        path: ghCfg.path || "steady-sugar-sync.json", token: ghCfg.token,
+        e2eeEnabled: ghCfg.e2eeEnabled !== false, autoPull: ghCfg.autoPull !== false, autoPush: ghCfg.autoPush !== false
+      };
+      if (includePw) obj.passphrase = ghCfg.passphrase || "";
+      $("pair-copy-text").value = "SSPAIR2:" + utf8ToB64(JSON.stringify(obj));
     }
 
     function downloadBlob(blob, filename) {
@@ -2008,23 +2708,37 @@
         const el = e.target.closest("[data-action]");
         if (!el) return;
         const act = el.dataset.action;
+        const now = Date.now();
 
+        if (act === "header-sync-click") {
+          if (isGhConfigured()) { syncWithGitHub({ manual: true }); }
+          else {
+            switchView("settings");
+            setTimeout(() => { const c = $("gh-sync-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+          }
+          return;
+        }
         if (act === "switch-view") { switchView(el.dataset.view); return; }
         if (act === "shift-date") { activeDate = addDays(activeDate, Number(el.dataset.delta) || 0); refreshAll(); return; }
         if (act === "go-today") { activeDate = getTodayStr(); refreshAll(); showToast("已切換回今天"); return; }
         if (act === "close-modal") { closeModal(el.dataset.modal); return; }
 
+        if (act === "toggle-pw") {
+          const inp = $(el.dataset.target);
+          if (inp) inp.type = inp.type === "password" ? "text" : "password";
+          return;
+        }
+
         if (act === "set-meal") {
           activeMeal = el.dataset.meal;
           document.querySelectorAll("#view-diet .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.meal === activeMeal));
-          renderMealHabits();
-          return;
+          renderMealHabits(); return;
         }
         if (act === "del-meal-item") {
           const log = ensureDailyLog(activeDate);
-          log.meals[el.dataset.meal].items = log.meals[el.dataset.meal].items.filter(i => i.id !== el.dataset.id);
+          log.meals[el.dataset.meal].items = log.meals[el.dataset.meal].items.map(i => i.id === el.dataset.id ? { ...i, deletedAt: now, updatedAt: now } : i);
           await idbPut("daily_logs", log);
-          renderDiet(); renderOverview(); showToast("已移除該筆餐點"); return;
+          renderDiet(); renderOverview(); markDirty(); showToast("已移除該筆餐點"); return;
         }
         if (act === "open-custom-food") { openCustomFoodModal(); return; }
         if (act === "set-gi") {
@@ -2056,16 +2770,16 @@
           if (!(selectedMult >= 0.05 && selectedMult <= 99)) { onPortionMultChange(); return; }
           const log = ensureDailyLog(activeDate), m = selectedMult;
           log.meals[activeMeal].items.push({
-            id: "mi_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+            id: "mi_" + now + "_" + Math.floor(Math.random() * 1000),
             foodId: selectedFood.id, name: selectedFood.name,
             carbs: Math.round((Number(selectedFood.carbs) || 0) * m * 10) / 10,
             kcal: Math.round((Number(selectedFood.kcal) || 0) * m),
             protein: Math.round((Number(selectedFood.protein) || 0) * m * 10) / 10,
-            gi: normalizeGi(selectedFood.gi), mult: Math.round(m * 100) / 100
+            gi: normalizeGi(selectedFood.gi), mult: Math.round(m * 100) / 100, updatedAt: now
           });
           await idbPut("daily_logs", log);
           const name = selectedFood.name;
-          closeModal("portion-modal"); renderDiet(); renderOverview();
+          closeModal("portion-modal"); renderDiet(); renderOverview(); markDirty();
           showToast(`已加入「${name}」×${fmtNum(m)}`); return;
         }
         if (act === "delete-editor-food") {
@@ -2077,9 +2791,9 @@
         }
         if (act === "revert-builtin-food") {
           if (!editingFoodId || editingIsCustom) return;
-          delete state.foodOverrides[editingFoodId];
+          state.foodOverrides[editingFoodId] = { id: editingFoodId, deletedAt: now, updatedAt: now };
           await saveMeta("foodOverrides", state.foodOverrides);
-          closeModal("food-editor-modal"); renderFoodDatabase(); showToast("已還原內建預設"); return;
+          closeModal("food-editor-modal"); renderFoodDatabase(); markDirty(); showToast("已還原內建預設"); return;
         }
         if (act === "open-restore-builtin") {
           selectedRestoreIds.clear(); $("restore-search").value = "";
@@ -2095,23 +2809,22 @@
           e.stopPropagation();
           const fid = el.dataset.foodId;
           const f = BUILTIN_FOODS.find(b => b.id === fid);
-          state.deletedBuiltinFoodIds = state.deletedBuiltinFoodIds.filter(id => id !== fid);
+          state.deletedBuiltinMap[fid] = { deleted: false, updatedAt: now };
           selectedRestoreIds.delete(fid);
-          await saveMeta("deletedBuiltinFoodIds", state.deletedBuiltinFoodIds);
-          renderFoodDatabase();
-          if (state.deletedBuiltinFoodIds.length === 0) { closeModal("restore-builtin-modal"); showToast(`已還原「${f ? f.name : ""}」`); }
+          await saveMeta("deletedBuiltinMap", state.deletedBuiltinMap);
+          renderFoodDatabase(); markDirty();
+          if (getDeletedBuiltinIds().length === 0) { closeModal("restore-builtin-modal"); showToast(`已還原「${f ? f.name : ""}」`); }
           else { renderRestoreBuiltinList(); showToast(`已還原「${f ? f.name : ""}」`); }
           return;
         }
         if (act === "restore-selected-builtin") {
           const ids = Array.from(selectedRestoreIds);
           if (!ids.length) return;
-          const set = new Set(ids);
-          state.deletedBuiltinFoodIds = state.deletedBuiltinFoodIds.filter(id => !set.has(id));
+          ids.forEach(id => { state.deletedBuiltinMap[id] = { deleted: false, updatedAt: now }; });
           selectedRestoreIds.clear();
-          await saveMeta("deletedBuiltinFoodIds", state.deletedBuiltinFoodIds);
-          renderFoodDatabase();
-          if (state.deletedBuiltinFoodIds.length === 0) { closeModal("restore-builtin-modal"); showToast(`已還原 ${ids.length} 項內建餐點`); }
+          await saveMeta("deletedBuiltinMap", state.deletedBuiltinMap);
+          renderFoodDatabase(); markDirty();
+          if (getDeletedBuiltinIds().length === 0) { closeModal("restore-builtin-modal"); showToast(`已還原 ${ids.length} 項內建餐點`); }
           else { renderRestoreBuiltinList(); showToast(`已還原所選 ${ids.length} 項餐點`); }
           return;
         }
@@ -2152,8 +2865,10 @@
           const idx = Number(el.dataset.idx), tgt = idx + Number(el.dataset.delta);
           if (tgt < 0 || tgt >= state.exercisePresets.length) return;
           [state.exercisePresets[idx], state.exercisePresets[tgt]] = [state.exercisePresets[tgt], state.exercisePresets[idx]];
+          state.exercisePresetsUpdatedAt = now;
           await saveMeta("exercisePresets", state.exercisePresets);
-          renderExPresetMgmtList(); renderExercisePresets(); return;
+          await saveMeta("exercisePresetsUpdatedAt", state.exercisePresetsUpdatedAt);
+          renderExPresetMgmtList(); renderExercisePresets(); markDirty(); return;
         }
         if (act === "edit-ep") {
           const p = state.exercisePresets.find(x => x.id === el.dataset.id);
@@ -2165,16 +2880,18 @@
         }
         if (act === "del-ep") {
           state.exercisePresets = state.exercisePresets.filter(x => x.id !== el.dataset.id);
+          state.exercisePresetsUpdatedAt = now;
           if (editingExPresetId === el.dataset.id) cancelEditExPreset();
           await saveMeta("exercisePresets", state.exercisePresets);
-          renderExPresetMgmtList(); renderExercisePresets(); showToast("已移除該快捷選項"); return;
+          await saveMeta("exercisePresetsUpdatedAt", state.exercisePresetsUpdatedAt);
+          renderExPresetMgmtList(); renderExercisePresets(); markDirty(); showToast("已移除該快捷選項"); return;
         }
         if (act === "ask-reset-ep") { closeModal("ex-preset-modal"); openConfirm("resetExPresets"); return; }
         if (act === "del-ex") {
           const log = ensureDailyLog(el.dataset.date);
-          log.exercises = log.exercises.filter(x => x.id !== el.dataset.id);
+          log.exercises = log.exercises.map(x => x.id === el.dataset.id ? { ...x, deletedAt: now, updatedAt: now } : x);
           await idbPut("daily_logs", log);
-          renderExercise(); renderOverview(); showToast("已刪除運動紀錄"); return;
+          renderExercise(); renderOverview(); markDirty(); showToast("已刪除運動紀錄"); return;
         }
 
         if (act === "set-metric-chart") {
@@ -2184,13 +2901,61 @@
           renderMetricSvgChart(); return;
         }
         if (act === "del-hm") {
-          state.healthMetrics = state.healthMetrics.filter(m => m.id !== el.dataset.id);
-          await idbDelete("health_metrics", el.dataset.id);
-          renderSettings(); renderOverview(); showToast("已刪除檢驗紀錄"); return;
+          state.healthMetrics = state.healthMetrics.map(m => m.id === el.dataset.id ? { ...m, deletedAt: now, updatedAt: now } : m);
+          const rec = state.healthMetrics.find(m => m.id === el.dataset.id);
+          if (rec) await idbPut("health_metrics", rec);
+          renderSettings(); renderOverview(); markDirty(); showToast("已刪除檢驗紀錄"); return;
         }
         if (act === "goal-preset") {
           $("goal-carbs").value = el.dataset.carbs; $("goal-kcal").value = el.dataset.kcal; $("goal-protein").value = el.dataset.protein;
           showToast("已帶入方案，請點擊「💾 儲存目標設定」"); return;
+        }
+        if (act === "gh-test") { await testGitHubConnection(); return; }
+        if (act === "gh-sync-now") { await syncWithGitHub({ manual: true }); return; }
+        if (act === "open-pair-copy") {
+          if (!ghCfg.owner || !ghCfg.repo || !ghCfg.token) { showToast("請先儲存 GitHub 同步設定"); return; }
+          $("pair-modal-title").textContent = "📋 複製配對碼給 iPad";
+          $("pair-copy-panel").style.display = "block";
+          $("pair-paste-panel").style.display = "none";
+          $("pair-include-pw").checked = false;
+          refreshPairCopyText();
+          $("pair-modal").classList.add("open"); return;
+        }
+        if (act === "open-pair-paste") {
+          $("pair-modal-title").textContent = "📥 貼上配對碼匯入";
+          $("pair-copy-panel").style.display = "none";
+          $("pair-paste-panel").style.display = "block";
+          $("pair-paste-text").value = "";
+          $("pair-modal").classList.add("open"); return;
+        }
+        if (act === "exec-pair-copy") {
+          const ok = copyTextFallback($("pair-copy-text").value);
+          showToast(ok ? "✓ 已複製配對碼，請直接到 iPad 貼上" : "請長按文字框手動複製");
+          return;
+        }
+        if (act === "exec-pair-import") {
+          try {
+            const raw = ($("pair-paste-text").value || "").trim();
+            if (!raw.startsWith("SSPAIR2:")) throw new Error("配對碼開頭格式不正確");
+            const obj = JSON.parse(b64ToUtf8(raw.slice(8)));
+            if (!obj.owner || !obj.repo || !obj.token) throw new Error("配對碼缺少必要欄位");
+            ghCfg = {
+              ...ghCfg,
+              owner: String(obj.owner).trim(), repo: String(obj.repo).trim(),
+              branch: String(obj.branch || "main").trim(), path: String(obj.path || "steady-sugar-sync.json").trim(),
+              token: String(obj.token).trim(),
+              passphrase: obj.passphrase !== undefined ? String(obj.passphrase) : ghCfg.passphrase,
+              e2eeEnabled: obj.e2eeEnabled !== false, autoPull: obj.autoPull !== false, autoPush: obj.autoPush !== false
+            };
+            saveGhCfg();
+            closeModal("pair-modal");
+            renderSettings();
+            if (isGhConfigured()) { await syncWithGitHub({ manual: true }); }
+            else { showToast("已匯入設定！請輸入端對端加密密碼後按「立即雙向同步」"); }
+          } catch (err) {
+            showToast("匯入失敗：" + (err.message || "配對碼無效"));
+          }
+          return;
         }
         if (act === "print-summary") { window.print(); return; }
         if (act === "download-icon") {
@@ -2208,9 +2973,21 @@
         if (act === "export-json") {
           const payload = { app: "SteadySugarPWA", version: APP_VERSION, exportedAt: new Date().toISOString(), data: state };
           downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `穩糖生活_備份_${getTodayStr()}.json`);
-          showToast("已匯出 JSON 備份"); return;
+          showToast("已匯出 JSON 備份（不含雲端憑證）"); return;
         }
         if (act === "import-json") { $("import-json-input").click(); return; }
+        if (act === "exec-json-import") {
+          if (!pendingImportData) { closeModal("import-mode-modal"); return; }
+          const mode = el.dataset.mode;
+          state = mode === "merge" ? mergeDatasets(state, pendingImportData) : normalizeDataset(pendingImportData);
+          state.clearedFlag = false;
+          await persistEntireState();
+          closeModal("import-mode-modal");
+          refreshAll();
+          markDirty();
+          showToast(mode === "merge" ? "✓ 已智慧合併 JSON 備份" : "✓ 已完整還原 JSON 備份");
+          return;
+        }
         if (act === "export-csv") {
           const rows = [["日期", "淨碳水(g)", "熱量(kcal)", "蛋白質(g)", "控糖評分", "有氧(分)", "肌力(次)"]];
           Object.keys(state.dailyLogs).sort().forEach(d => {
@@ -2229,9 +3006,10 @@
       $("food-search").addEventListener("input", renderFoodDatabase);
       $("restore-search").addEventListener("input", renderRestoreBuiltinList);
       $("portion-mult-input").addEventListener("input", onPortionMultChange);
+      $("pair-include-pw").addEventListener("change", refreshPairCopyText);
       $("restore-select-all").addEventListener("change", e => {
         selectedRestoreIds.clear();
-        if (e.target.checked) sanitizeDeletedIds(state.deletedBuiltinFoodIds).forEach(id => selectedRestoreIds.add(id));
+        if (e.target.checked) getDeletedBuiltinIds().forEach(id => selectedRestoreIds.add(id));
         renderRestoreBuiltinList();
       });
       $("checklist-211").addEventListener("change", async e => {
@@ -2239,12 +3017,34 @@
         if (!key) return;
         const log = ensureDailyLog(activeDate);
         log.meals[activeMeal].habits[key] = e.target.checked;
+        log.meals[activeMeal].checksUpdatedAt = Date.now();
         await idbPut("daily_logs", log);
-        renderMealHabits(); renderOverview();
+        renderMealHabits(); renderOverview(); markDirty();
+      });
+
+      $("gh-sync-form").addEventListener("submit", e => {
+        e.preventDefault();
+        ghCfg = {
+          ...ghCfg,
+          owner: ($("gh-owner").value || "").trim(),
+          repo: ($("gh-repo").value || "").trim(),
+          branch: ($("gh-branch").value || "main").trim() || "main",
+          path: ($("gh-path").value || "steady-sugar-sync.json").trim() || "steady-sugar-sync.json",
+          token: ($("gh-token").value || "").trim(),
+          passphrase: $("gh-passphrase").value || "",
+          e2eeEnabled: $("gh-e2ee").checked,
+          autoPull: $("gh-auto-pull").checked,
+          autoPush: $("gh-auto-push").checked
+        };
+        saveGhCfg();
+        syncLastErr = "";
+        updateSyncUI();
+        showToast("✓ 已儲存 GitHub 同步設定（僅存於本機）");
       });
 
       $("food-editor-form").addEventListener("submit", async e => {
         e.preventDefault();
+        const now = Date.now();
         const name = ($("fe-name").value || "").trim();
         const carbs = parseFloat($("fe-carbs").value), kcal = parseFloat($("fe-kcal").value);
         const protein = parseFloat($("fe-protein").value) || 0, gi = $("fe-gi").value || "green";
@@ -2253,42 +3053,44 @@
 
         if (editingFoodId) {
           if (editingIsCustom) {
-            state.customFoods = state.customFoods.map(x => x.id === editingFoodId ? { id: editingFoodId, name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點" } : x);
+            state.customFoods = state.customFoods.map(x => x.id === editingFoodId ? { id: editingFoodId, name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點", updatedAt: now } : x);
             await saveMeta("customFoods", state.customFoods);
           } else {
-            state.foodOverrides[editingFoodId] = { id: editingFoodId, name, carbs, kcal, protein, gi, tip };
+            state.foodOverrides[editingFoodId] = { id: editingFoodId, name, carbs, kcal, protein, gi, tip, updatedAt: now };
             await saveMeta("foodOverrides", state.foodOverrides);
           }
-          closeModal("food-editor-modal"); renderFoodDatabase(); showToast(`已更新「${name}」`); return;
+          closeModal("food-editor-modal"); renderFoodDatabase(); markDirty(); showToast(`已更新「${name}」`); return;
         }
 
         let savedId = null;
         if ($("fe-save-lib").checked) {
-          const nf = { id: "cf_" + Date.now(), name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點" };
+          const nf = { id: "cf_" + now, name, carbs, kcal, protein, gi, tip: tip || "個人常用自訂餐點", updatedAt: now };
           savedId = nf.id; state.customFoods.unshift(nf);
           await saveMeta("customFoods", state.customFoods);
         }
         const log = ensureDailyLog(activeDate);
-        log.meals[activeMeal].items.push({ id: "mi_" + Date.now(), foodId: savedId, name, carbs: Math.round(carbs * 10) / 10, kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10, gi, mult: 1 });
+        log.meals[activeMeal].items.push({ id: "mi_" + now, foodId: savedId, name, carbs: Math.round(carbs * 10) / 10, kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10, gi, mult: 1, updatedAt: now });
         await idbPut("daily_logs", log);
-        closeModal("food-editor-modal"); renderDiet(); renderOverview(); showToast(`已加入「${name}」至${MEAL_NAMES[activeMeal]}`);
+        closeModal("food-editor-modal"); renderDiet(); renderOverview(); markDirty(); showToast(`已加入「${name}」至${MEAL_NAMES[activeMeal]}`);
       });
 
       $("exercise-form").addEventListener("submit", async e => {
         e.preventDefault();
+        const now = Date.now();
         const type = $("ex-type").value;
         const name = ($("ex-name").value || "").trim() || (type === "strength" ? "肌力訓練" : "有氧運動");
         const min = Math.max(1, parseInt($("ex-min").value, 10) || 20);
         const date = isValidDateStr($("ex-date").value) ? $("ex-date").value : activeDate;
         const log = ensureDailyLog(date);
-        log.exercises.push({ id: "ex_" + Date.now(), type, name, min, postMeal: $("ex-postmeal").checked });
+        log.exercises.push({ id: "ex_" + now, type, name, min, postMeal: $("ex-postmeal").checked, updatedAt: now });
         await idbPut("daily_logs", log);
         $("ex-name").value = ""; selectedExPresetId = null;
-        renderExercise(); renderOverview(); showToast(`已寫入 ${date}：${name} (${min}分)`);
+        renderExercise(); renderOverview(); markDirty(); showToast(`已寫入 ${date}：${name} (${min}分)`);
       });
 
       $("ep-form").addEventListener("submit", async e => {
         e.preventDefault();
+        const now = Date.now();
         const icon = ($("ep-icon").value || "").trim() || "🏃";
         const name = ($("ep-name").value || "").trim();
         const type = $("ep-type").value === "strength" ? "strength" : "aerobic";
@@ -2299,15 +3101,18 @@
           state.exercisePresets = state.exercisePresets.map(p => p.id === editingExPresetId ? { ...p, icon, name, type, min, postMeal } : p);
           showToast(`已更新快捷「${name}」`);
         } else {
-          state.exercisePresets.push({ id: "ep_" + Date.now(), icon, name, type, min, postMeal });
+          state.exercisePresets.push({ id: "ep_" + now, icon, name, type, min, postMeal });
           showToast(`已新增快捷「${name}」`);
         }
+        state.exercisePresetsUpdatedAt = now;
         await saveMeta("exercisePresets", state.exercisePresets);
-        cancelEditExPreset(); renderExPresetMgmtList(); renderExercisePresets();
+        await saveMeta("exercisePresetsUpdatedAt", state.exercisePresetsUpdatedAt);
+        cancelEditExPreset(); renderExPresetMgmtList(); renderExercisePresets(); markDirty();
       });
 
       $("metric-form").addEventListener("submit", async e => {
         e.preventDefault();
+        const now = Date.now();
         const date = isValidDateStr($("hm-date").value) ? $("hm-date").value : activeDate;
         const hba1c = parseFloat($("hm-hba1c").value) || null;
         const fasting = parseFloat($("hm-fasting").value) || null;
@@ -2316,12 +3121,12 @@
         const waist = parseFloat($("hm-waist").value) || null;
         const note = ($("hm-note").value || "").trim();
         if (!hba1c && !fasting && !postMeal && !weight && !waist) { showToast("請至少輸入一項數值"); return; }
-        const rec = { id: "hm_" + Date.now(), date, hba1c, fasting, postMeal, weight, waist, note };
+        const rec = { id: "hm_" + now, date, hba1c, fasting, postMeal, weight, waist, note, updatedAt: now };
         state.healthMetrics.push(rec);
         state.healthMetrics.sort((a, b) => b.date.localeCompare(a.date));
         await idbPut("health_metrics", rec);
         ["hm-hba1c", "hm-fasting", "hm-postmeal", "hm-weight", "hm-waist", "hm-note"].forEach(id => { $(id).value = ""; });
-        renderSettings(); renderOverview(); showToast("已儲存檢驗與體態紀錄");
+        renderSettings(); renderOverview(); markDirty(); showToast("已儲存檢驗與體態紀錄");
       });
 
       $("profile-form").addEventListener("submit", async e => {
@@ -2333,10 +3138,11 @@
           dailyProteinGoal: Math.max(1, Number($("goal-protein").value) || 75),
           weeklyAerobicGoal: Math.max(1, Number($("goal-aerobic").value) || 150),
           weeklyStrengthGoal: Math.max(1, Number($("goal-strength").value) || 2),
-          targetWeight: Math.max(1, parseFloat($("goal-weight").value) || 66.0)
+          targetWeight: Math.max(1, parseFloat($("goal-weight").value) || 66.0),
+          updatedAt: Date.now()
         };
         await idbPut("profile", state.profile);
-        renderOverview(); renderExercise(); renderDietSvgChart();
+        renderOverview(); renderExercise(); renderDietSvgChart(); markDirty();
         showToast("已儲存個人控糖目標");
       });
 
@@ -2344,30 +3150,17 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = async ev => {
+        reader.onload = ev => {
           try {
             const parsed = JSON.parse(ev.target.result);
             const data = parsed.data || parsed;
             if (!data || !data.profile) throw new Error("格式錯誤");
-            for (const s of ["profile", "daily_logs", "health_metrics", "app_meta"]) await idbClear(s);
-            state.profile = { ...DEFAULT_PROFILE, ...data.profile };
-            state.dailyLogs = data.dailyLogs || {};
-            state.healthMetrics = (data.healthMetrics || []).sort((a, b) => b.date.localeCompare(a.date));
-            state.customFoods = Array.isArray(data.customFoods) ? data.customFoods : [];
-            state.foodOverrides = data.foodOverrides || {};
-            state.deletedBuiltinFoodIds = sanitizeDeletedIds(data.deletedBuiltinFoodIds);
-            state.exercisePresets = Array.isArray(data.exercisePresets) && data.exercisePresets.length ? data.exercisePresets : DEFAULT_EXERCISE_PRESETS.map(x => ({ ...x }));
-            state.clearedFlag = false;
-            await idbPut("profile", state.profile);
-            await saveMeta("customFoods", state.customFoods);
-            await saveMeta("foodOverrides", state.foodOverrides);
-            await saveMeta("deletedBuiltinFoodIds", state.deletedBuiltinFoodIds);
-            await saveMeta("exercisePresets", state.exercisePresets);
-            await saveMeta("clearedFlag", false);
-            for (const l of Object.values(state.dailyLogs)) await idbPut("daily_logs", l);
-            for (const m of state.healthMetrics) await idbPut("health_metrics", m);
-            saveToLS(); refreshAll(); showToast("✓ 已成功還原 JSON 備份");
-          } catch (err) { showToast("還原失敗：JSON 格式不正確"); }
+            pendingImportData = data;
+            $("import-mode-desc").textContent = `已讀取備份檔「${file.name}」，請選擇匯入方式：`;
+            $("import-mode-modal").classList.add("open");
+          } catch (err) {
+            showToast("還原失敗：JSON 格式不正確");
+          }
           e.target.value = "";
         };
         reader.readAsText(file);
@@ -2375,23 +3168,38 @@
 
       document.addEventListener("keydown", e => {
         if (e.key === "Escape") {
-          ["portion-modal", "food-editor-modal", "restore-builtin-modal", "ex-preset-modal", "confirm-modal"].forEach(closeModal);
+          ["portion-modal", "food-editor-modal", "restore-builtin-modal", "ex-preset-modal", "pair-modal", "import-mode-modal", "confirm-modal"].forEach(closeModal);
         }
       });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && ghCfg.autoPull && isGhConfigured() && navigator.onLine) {
+          if (Date.now() - (ghCfg.lastSyncAt || 0) > 30000) syncWithGitHub({ manual: false });
+        }
+      });
+      window.addEventListener("online", () => {
+        updateSyncUI();
+        if ((ghCfg.autoPull || syncDirty) && isGhConfigured()) syncWithGitHub({ manual: false });
+      });
+      window.addEventListener("offline", updateSyncUI);
     }
 
     async function init() {
       try {
         setupIconsAndManifest();
+        loadGhCfg();
         bindEvents();
         if (navigator.storage && navigator.storage.persist) {
           try { await navigator.storage.persist(); } catch (e) {}
         }
         await initDatabase();
-        if (!state.clearedFlag && Object.keys(state.dailyLogs).length === 0 && state.healthMetrics.length === 0) {
+        if (!state.clearedFlag && Object.keys(state.dailyLogs).length === 0 && getActiveHealthMetrics().length === 0) {
           await seedDemoData();
         }
         refreshAll();
+        if (ghCfg.autoPull && isGhConfigured() && navigator.onLine) {
+          setTimeout(() => { syncWithGitHub({ manual: false }); }, 600);
+        }
       } catch (err) {
         showToast("初始化異常，已切換至安全模式");
       }
