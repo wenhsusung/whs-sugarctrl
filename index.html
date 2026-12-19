@@ -660,7 +660,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.2</span>
+      <span id="header-ver" class="ver-pill">v2.2.0</span>
     </div>
   </header>
 
@@ -1020,7 +1020,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>☁️ GitHub 私人庫加密同步 (iPhone ↔ iPad)</span><span class="meta">v2.0.x 相容</span></div>
+          <div class="card-title"><span>☁️ GitHub 私人庫加密同步 (iPhone ↔ iPad)</span><span class="meta">Gzip 壓縮・ETag 秒速同步</span></div>
           <div id="sync-status-banner" class="sync-status-banner">☁️ 尚未設定 GitHub 私人庫同步</div>
           <div id="sync-scope-box" class="sync-scope-box">統計載入中...</div>
           <form id="gh-sync-form">
@@ -1047,7 +1047,7 @@
               </div>
             </div>
             <label class="check-row" style="margin-bottom:10px;">
-              <input type="checkbox" id="gh-auto-sync" checked /> 啟用自動雙向同步（開啟/切回前景 30 秒冷卻自動拉取＋編輯後 5 秒自動上傳）
+              <input type="checkbox" id="gh-auto-sync" checked /> 啟用自動雙向同步（開啟/切回前景 ETag 快速檢查，編輯後 15 秒批次壓縮上傳）
             </label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <button type="submit" class="btn btn-primary">💾 儲存並同步</button>
@@ -1062,7 +1062,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.2</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.2.0</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1081,7 +1081,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.2</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.2.0</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1326,7 +1326,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.2";
+      var APP_VERSION = "v2.2.0";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -1481,19 +1481,146 @@
       // GitHub 同步本機設定（僅存 localStorage，絕不寫入雲端或備份）
       var ghCfg = {
         owner: "", repo: "", branch: "main", path: "steady-sugar-sync.json",
-        token: "", password: "", autoSync: true, lastSyncAt: 0
+        token: "", password: "", autoSync: true, lastSyncAt: 0,
+        remoteSha: "", remoteEtag: "", dirty: false,
+        lastChannel: "", lastCompStats: null
       };
       var syncStatus = "idle"; // idle | syncing | synced | dirty | offline | error
       var syncErrorMsg = "";
       var pushDebounceTimer = null;
       var lastPullAttemptAt = 0;
 
-      // ==================== 安全 Base64 與 Web Crypto (v2.0.x 相容) ====================
+      // ==================== 安全 Base64、原生 Gzip 與 Web Crypto (v2.0.x 相容) ====================
       function toB64(bytes) {
         var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
         var bin = "";
         for (var i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
         return btoa(bin);
+      }
+
+      function fromB64(str) {
+        if (typeof str !== "string" || str.trim().length === 0) {
+          throw new Error("無效或空的 Base64 編碼內容");
+        }
+        var clean = str.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+        while (clean.length % 4) clean += "=";
+        var bin = atob(clean);
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function gzipCompressBytes(uint8) {
+        var stream = new Blob([uint8]).stream().pipeThrough(new CompressionStream("gzip"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+
+      async function gzipDecompressBytes(uint8) {
+        var stream = new Blob([uint8]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+
+      async function deriveAesKey(pass, saltBytes, iterations) {
+        var enc = new TextEncoder();
+        var baseKey = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: saltBytes, iterations: iterations, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      async function encryptPayload(obj, pass) {
+        var salt = crypto.getRandomValues(new Uint8Array(16));
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        var key = await deriveAesKey(pass, salt, 100000);
+        var rawBytes = new TextEncoder().encode(JSON.stringify(obj));
+
+        var plainBytes = rawBytes;
+        var compression = "none";
+        if (typeof CompressionStream === "function") {
+          try {
+            plainBytes = await gzipCompressBytes(rawBytes);
+            compression = "gzip";
+          } catch (e) {
+            plainBytes = rawBytes;
+            compression = "none";
+          }
+        }
+
+        var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, plainBytes));
+        var env = {
+          v: 2,
+          app: "steady-sugar",
+          version: APP_VERSION,
+          alg: "AES-256-GCM",
+          kdf: "PBKDF2-SHA256",
+          iter: 100000,
+          compression: compression,
+          salt: toB64(salt),
+          iv: toB64(iv),
+          ciphertext: toB64(ct),
+          updatedAt: new Date().toISOString()
+        };
+        ghCfg.lastCompStats = {
+          compression: compression,
+          rawBytes: rawBytes.length,
+          compressedBytes: plainBytes.length,
+          savedPct: rawBytes.length > 0 ? Math.max(0, Math.round((1 - plainBytes.length / rawBytes.length) * 100)) : 0
+        };
+        return env;
+      }
+
+      async function decryptPayload(env, pass) {
+        if (!env || typeof env !== "object") throw new Error("雲端檔案格式無效");
+        var ctStr = env.ciphertext || env.ct || env.data || env.cipher || env.payload;
+        var saltStr = env.salt || env.s;
+        var ivStr = env.iv || env.nonce;
+
+        // 若為未加密純明文 JSON，優雅直接回傳
+        if (!ctStr && !saltStr && !ivStr && (env.dailyLogs || env.healthMetrics || env.profile || env.state)) {
+          return env;
+        }
+        if (typeof ctStr !== "string" || typeof saltStr !== "string" || typeof ivStr !== "string") {
+          throw new Error("雲端加密檔案缺少必要欄位（salt / iv / ciphertext）");
+        }
+
+        var saltBytes = fromB64(saltStr);
+        var ivBytes = fromB64(ivStr);
+        var ctBytes = fromB64(ctStr);
+        var primaryIter = Number(env.iter || env.iterations || env.pbkdf2Iterations) || 100000;
+        var probeList = [primaryIter, 100000, 120000, 150000, 200000, 250000, 60000, 50000];
+        var tried = {};
+        var decryptedBytes = null;
+
+        for (var i = 0; i < probeList.length; i++) {
+          var iters = probeList[i];
+          if (!iters || tried[iters]) continue;
+          tried[iters] = true;
+          try {
+            var key = await deriveAesKey(pass, saltBytes, iters);
+            var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, key, ctBytes);
+            decryptedBytes = new Uint8Array(pt);
+            break;
+          } catch (e) {
+            // 嘗試下一組常見 PBKDF2 迭代次數
+          }
+        }
+        if (!decryptedBytes) {
+          throw new Error("端對端解密失敗：請確認兩台裝置的加密密碼完全一致");
+        }
+
+        // 自動偵測 Gzip 標記或 Gzip 魔術位元組 (0x1f, 0x8b)，完全相容舊版無壓縮檔案
+        var isGzip = env.compression === "gzip" || (decryptedBytes.length >= 2 && decryptedBytes[0] === 0x1f && decryptedBytes[1] === 0x8b);
+        if (isGzip) {
+          if (typeof DecompressionStream !== "function") {
+            throw new Error("目前瀏覽器版本過舊不支援 Gzip 解壓縮，請更新系統");
+          }
+          decryptedBytes = await gzipDecompressBytes(decryptedBytes);
+        }
+        return JSON.parse(new TextDecoder("utf-8").decode(decryptedBytes));
       }
 
       function fromB64(str) {
@@ -1923,52 +2050,43 @@
         var d0 = emptyDayLog(t0);
         d0.meals.breakfast.checks = { veg2: true, prot1: true, carb1: true, order: true, nosugar: true };
         d0.meals.breakfast.checksUpdatedAt = 1;
-        d0.meals.breakfast.items.push({ id: "demo_f1", name: "無糖豆漿（400ml）", multiplier: 1, carbs: 6, calories: 135, protein: 14, gi: "green", updatedAt: 1 });
-        d0.meals.breakfast.items.push({ id: "demo_f2", name: "地瓜（中型一條約120g）", multiplier: 1, carbs: 28, calories: 120, protein: 2, gi: "green", updatedAt: 1 });
-        d0.meals.lunch.checks = { veg2: true, prot1: true, carb1: true, order: true, nosugar: true };
-        d0.meals.lunch.checksUpdatedAt = 1;
-        d0.meals.lunch.items.push({ id: "demo_f3", name: "滷雞腿便當（去皮＋飯減半）", multiplier: 1, carbs: 38, calories: 540, protein: 34, gi: "green", updatedAt: 1 });
-        d0.exercises.push({ id: "demo_e1", type: "aerobic", name: "午餐後散步", minutes: 15, postMeal: true, updatedAt: 1 });
+      function getLocalStorageUsageKb() {
+        var totalBytes = 0;
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            var v = k ? localStorage.getItem(k) : "";
+            totalBytes += ((k ? k.length : 0) + (v ? v.length : 0)) * 2;
+          }
+        } catch (e) {}
+        return (totalBytes / 1024).toFixed(1);
+      }
 
-        var d1 = emptyDayLog(t1);
-        d1.meals.lunch.checks = { veg2: true, prot1: true, carb1: true, order: true, nosugar: true };
-        d1.meals.lunch.checksUpdatedAt = 1;
-        d1.meals.lunch.items.push({ id: "demo_f4", name: "滷味蔬菜蛋白盤（無王子麵）", multiplier: 1, carbs: 14, calories: 310, protein: 26, gi: "green", updatedAt: 1 });
-        d1.exercises.push({ id: "demo_e2", type: "aerobic", name: "公園快走", minutes: 30, postMeal: true, updatedAt: 1 });
-
-        var d2 = emptyDayLog(t2);
-        d2.meals.dinner.checks = { veg2: true, prot1: true, carb1: false, order: true, nosugar: true };
-        d2.meals.dinner.checksUpdatedAt = 1;
-        d2.meals.dinner.items.push({ id: "demo_f5", name: "牛肉麵（一碗）", multiplier: 1, carbs: 66, calories: 640, protein: 30, gi: "yellow", updatedAt: 1 });
-        d2.exercises.push({ id: "demo_e3", type: "strength", name: "深蹲彈力帶", minutes: 20, postMeal: false, updatedAt: 1 });
-
-        var logs = {}; logs[t0] = d0; logs[t1] = d1; logs[t2] = d2;
-        return normalizeDataset({
-          profile: Object.assign({}, DEFAULT_PROFILE, { updatedAt: 0 }),
-          scoreWeights: Object.assign({}, DEFAULT_SCORE_WEIGHTS, { updatedAt: 0 }),
-          dailyLogs: logs,
-          healthMetrics: [
-            { id: "demo_hm1", date: shiftDate(t0, -180), hba1c: 6.3, fastingGlucose: 112, postMealGlucose: 152, weight: 72.0, waist: 88, note: "開始生活型態調整", updatedAt: 1 },
-            { id: "demo_hm2", date: shiftDate(t0, -90),  hba1c: 6.1, fastingGlucose: 106, postMealGlucose: 142, weight: 70.4, waist: 86, note: "三個月定期追蹤", updatedAt: 1 },
-            { id: "demo_hm3", date: shiftDate(t0, -7),   hba1c: 5.9, fastingGlucose: 101, postMealGlucose: 134, weight: 69.2, waist: 84, note: "持續進步中！", updatedAt: 1 }
-          ],
-          isPristineDemo: true,
-          clearedByUser: false
-        });
+      function updateStorageEngineText() {
+        var lsKb = getLocalStorageUsageKb();
+        setText("storage-engine-text", idbInst
+          ? ("主資料庫：IndexedDB（無 5MB 限制）｜localStorage 僅 " + lsKb + " KB")
+          : ("記憶體模式（IndexedDB 受限）｜localStorage " + lsKb + " KB"));
       }
 
       async function saveState() {
-        try { localStorage.setItem(LS_STATE_KEY, JSON.stringify(state)); } catch (e) {}
-        if (idbInst) await idbPutKv(idbInst, "dataset_v2", state);
+        // v2.2.0：徹底移除 localStorage 5MB 瓶頸，全量健康資料僅寫入大容量 IndexedDB
+        if (idbInst) {
+          var ok = await idbPutKv(idbInst, "dataset_v2", state);
+          if (!ok) showErrorBanner("IndexedDB 寫入失敗，請確認裝置儲存空間充足");
+          return ok;
+        } else {
+          showErrorBanner("目前瀏覽器限制 IndexedDB，資料暫存於記憶體中（建議改用一般 Safari 或主畫面開啟）");
+          return false;
+        }
       }
 
       async function loadAndRecoverState() {
         idbInst = await openSteadyDB();
-        storageMode = idbInst ? "IndexedDB + localStorage" : "localStorage（降級模式）";
-        setText("storage-engine-text", "儲存引擎：" + storageMode);
+        storageMode = idbInst ? "IndexedDB（無 5MB 限制）" : "記憶體降級模式";
 
         var candidates = [];
-        // 1. 掃描 IndexedDB kv 所有紀錄（涵蓋 v2.0.4 / v2.1.1 等所有鍵名）
+        // 1. 掃描 IndexedDB kv 所有紀錄（涵蓋 v2.0.4 / v2.1.x 等所有鍵名）
         if (idbInst) {
           var kvRows = await idbGetAllStore(idbInst, "kv");
           kvRows.forEach(function (row) {
@@ -1998,7 +2116,8 @@
           }
         }
 
-        // 3. 掃描所有 localStorage 備份鍵
+        // 3. 一次性掃描舊版 localStorage 龐大健康資料鍵（待成功寫入 IndexedDB 後自動清除釋放空間）
+        var legacyLsHealthKeys = [];
         try {
           for (var i = 0; i < localStorage.length; i++) {
             var k = localStorage.key(i);
@@ -2009,6 +2128,7 @@
               var parsed = JSON.parse(raw);
               if (parsed && (parsed.dailyLogs || parsed.healthMetrics)) {
                 candidates.push(normalizeDataset(parsed));
+                legacyLsHealthKeys.push(k);
               }
             } catch (e) {}
           }
@@ -2019,13 +2139,20 @@
           var merged = realOnes[0];
           for (var j = 1; j < realOnes.length; j++) merged = mergeDatasets(merged, realOnes[j]);
           state = merged;
-          await saveState();
         } else if (candidates.length) {
           state = candidates[0];
         } else {
           state = buildDemoDataset();
-          await saveState();
         }
+
+        var savedOk = await saveState();
+        // 僅在確認 IndexedDB 寫入成功後，才清除舊版 localStorage 龐大健康資料鍵，永久解除 5MB 限制
+        if (savedOk && legacyLsHealthKeys.length) {
+          legacyLsHealthKeys.forEach(function (lk) {
+            try { localStorage.removeItem(lk); } catch (e) {}
+          });
+        }
+        updateStorageEngineText();
 
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(function () {});
@@ -2812,6 +2939,11 @@
             if (o.autoSync != null) ghCfg.autoSync = Boolean(o.autoSync);
             else if (o.autoPull != null) ghCfg.autoSync = Boolean(o.autoPull);
             if (o.lastSyncAt) ghCfg.lastSyncAt = Number(o.lastSyncAt) || 0;
+            if (o.remoteSha) ghCfg.remoteSha = String(o.remoteSha);
+            if (o.remoteEtag) ghCfg.remoteEtag = String(o.remoteEtag);
+            if (o.dirty != null) ghCfg.dirty = Boolean(o.dirty);
+            if (o.lastChannel) ghCfg.lastChannel = String(o.lastChannel);
+            if (o.lastCompStats && typeof o.lastCompStats === "object") ghCfg.lastCompStats = o.lastCompStats;
             return true;
           }
           return false;
@@ -2870,20 +3002,29 @@
         var w = normalizeScoreWeights(state.scoreWeights);
 
         if (box) {
+          var compTxt = ghCfg.lastCompStats
+            ? (ghCfg.lastCompStats.compression === "gzip"
+              ? ("Gzip 壓縮省 " + ghCfg.lastCompStats.savedPct + "%（" + (ghCfg.lastCompStats.compressedBytes / 1024).toFixed(1) + " KB）")
+              : "未壓縮")
+            : "Gzip 就緒";
+          var chanTxt = ghCfg.lastChannel ? ("｜通道：" + escHtml(ghCfg.lastChannel)) : "";
+          var lsKb = getLocalStorageUsageKb();
           box.innerHTML =
             "📦 <strong>同步涵蓋範圍（即時統計）</strong><br>" +
             "日誌 <strong>" + logDays + "</strong> 天 ｜ 檢驗 <strong>" + hmCount + "</strong> 筆 ｜ 自訂/編輯餐點 <strong>" + cfCount + "</strong> 筆 ｜ 運動快捷 <strong>" + epCount + "</strong> 組<br>" +
             "🎯 個人目標：碳水 <strong>" + p.targetCarbs + "g</strong> / 熱量 <strong>" + p.targetCalories + "kcal</strong> / 蛋白 <strong>" + p.targetProtein + "g</strong> / 有氧 <strong>" + p.weeklyAerobicMin + "分</strong><br>" +
-            "⚖️ 評分權重：碳<strong>" + w.carbs + "</strong>/盤<strong>" + w.plate211 + "</strong>/動<strong>" + w.exercise + "</strong>/蛋<strong>" + w.protein + "</strong>/熱<strong>" + w.calories + "</strong>（紅<strong>−" + w.redGiPenalty + "</strong>）";
+            "⚖️ 評分權重：碳<strong>" + w.carbs + "</strong>/盤<strong>" + w.plate211 + "</strong>/動<strong>" + w.exercise + "</strong>/蛋<strong>" + w.protein + "</strong>/熱<strong>" + w.calories + "</strong>（紅<strong>−" + w.redGiPenalty + "</strong>）<br>" +
+            "⚡ 效能：<strong>" + compTxt + "</strong>" + chanTxt + " ｜ 本機 localStorage <strong>" + lsKb + " KB</strong>";
         }
+        updateStorageEngineText();
 
         var txt = "☁️ 未設定", cls = "", bCls = "", bTxt = "☁️ 尚未設定 GitHub 私人庫同步";
         var lastStr = ghCfg.lastSyncAt ? ("（上次同步：" + new Date(ghCfg.lastSyncAt).toLocaleTimeString("zh-TW", { hour12: false }) + "）") : "";
         if (!isGhConfigured()) { txt = "☁️ 未設定"; }
         else if (!navigator.onLine) { txt = "⚡ 離線"; bTxt = "⚡ 目前離線，編輯內容已安全存於本機，連網後將自動同步"; }
-        else if (syncStatus === "syncing") { txt = "↻ 同步中"; bTxt = "↻ 正在與 GitHub 私人儲存庫加密雙向同步..."; }
+        else if (syncStatus === "syncing") { txt = "↻ 同步中"; bTxt = "↻ 正在與 GitHub 私人儲存庫執行 ETag / Gzip 加密同步..."; }
         else if (syncStatus === "synced") { txt = "✓ 已同步"; cls = "synced"; bCls = "ok"; bTxt = "✓ 雲端雙向加密同步完成 " + lastStr; }
-        else if (syncStatus === "dirty") { txt = "↑ 待上傳"; cls = "dirty"; bTxt = "↑ 本機有新變更，將於數秒內自動加密上傳..."; }
+        else if (syncStatus === "dirty" || ghCfg.dirty) { txt = "↑ 待上傳"; cls = "dirty"; bTxt = "↑ 本機有新變更，將於 15 秒內批次壓縮加密上傳..."; }
         else if (syncStatus === "error") { txt = "⚠️ 異常"; cls = "error"; bCls = "err"; bTxt = "⚠️ 同步異常：" + (syncErrorMsg || "請檢查設定與網路"); }
         else { txt = "☁️ 就緒"; bTxt = "☁️ 已就緒 " + lastStr; }
 
@@ -2893,12 +3034,231 @@
 
       function markDirty() {
         state.isPristineDemo = false;
+        ghCfg.dirty = true;
+        saveGhCfg();
         if (!isGhConfigured()) { updateSyncUI(); return; }
         syncStatus = "dirty";
         updateSyncUI();
         if (ghCfg.autoSync !== false && navigator.onLine) {
           clearTimeout(pushDebounceTimer);
-          pushDebounceTimer = setTimeout(function () { syncWithGitHub(false); }, 5000);
+          // 15 秒批次防抖，避免連續記餐產生過多 Git Commit
+          pushDebounceTimer = setTimeout(function () { syncWithGitHub(false, true); }, 15000);
+        }
+      }
+
+      async function ghFetchBlobRaw(blobSha, signal) {
+        var blobUrl = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
+          "/git/blobs/" + encodeURIComponent(blobSha);
+        var br = await fetch(blobUrl, {
+          headers: { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github.raw+json" },
+          cache: "no-store",
+          signal: signal
+        });
+        if (br.status === 401) throw new Error("權杖無效或已過期 (401)，請更新 Fine-grained PAT");
+        if (br.status === 403) throw new Error("權限不足 (403)，請確認 PAT 已開啟 Contents Read and write");
+        if (!br.ok) throw new Error("GitHub Blob 讀取失敗 (" + br.status + ")");
+        return JSON.parse(await br.text());
+      }
+
+      async function ghResolveLargeFileSha(signal) {
+        var cleanPath = (ghCfg.path || "steady-sugar-sync.json").replace(/^\/+/, "");
+        var parts = cleanPath.split("/");
+        var fileName = parts.pop();
+        var parentPath = parts.map(encodeURIComponent).join("/");
+        var dirUrl = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
+          "/contents" + (parentPath ? "/" + parentPath : "") + "?ref=" + encodeURIComponent(ghCfg.branch || "main");
+        var r = await fetch(dirUrl, {
+          headers: { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json" },
+          cache: "no-store",
+          signal: signal
+        });
+        if (!r.ok) throw new Error("GitHub 目錄讀取失敗 (" + r.status + ")");
+        var list = await r.json();
+        if (!Array.isArray(list)) return "";
+        var match = list.find(function (it) { return it && (it.path === cleanPath || it.name === fileName); });
+        return match ? (match.sha || "") : "";
+      }
+
+      async function ghFetchFile(opts) {
+        var o = opts || {};
+        var headers = { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json" };
+        if (o.ifNoneMatch) headers["If-None-Match"] = o.ifNoneMatch;
+        var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
+          "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ghCfg.branch || "main");
+
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 25000);
+        try {
+          var r = await fetch(url, { headers: headers, cache: "no-store", signal: ctrl.signal });
+          if (r.status === 304) {
+            return { exists: true, notModified: true, sha: o.knownSha || ghCfg.remoteSha || "", etag: o.ifNoneMatch || "", data: null };
+          }
+          if (r.status === 404) return { exists: false, notModified: false, sha: null, etag: "", data: null };
+          if (r.status === 401) throw new Error("權杖無效或已過期 (401)，請更新 Fine-grained PAT");
+
+          // 超過 1MB 時部分端點回傳 403 too_large，自動改走目錄查 SHA ＋ Git Blobs Raw API（支援至 100MB）
+          if (r.status === 403) {
+            var isTooLarge = false;
+            try {
+              var ej = await r.json();
+              isTooLarge = Array.isArray(ej && ej.errors) && ej.errors.some(function (x) { return x && x.code === "too_large"; });
+            } catch (e) {}
+            if (isTooLarge) {
+              var bigSha = await ghResolveLargeFileSha(ctrl.signal);
+              if (!bigSha) throw new Error("找不到大型雲端檔案 SHA");
+              if (o.knownSha && bigSha === o.knownSha) {
+                return { exists: true, notModified: true, sha: bigSha, etag: "", data: null };
+              }
+              var bigEnv = await ghFetchBlobRaw(bigSha, ctrl.signal);
+              var bigDec = await decryptPayload(bigEnv, ghCfg.password);
+              return { exists: true, notModified: false, sha: bigSha, etag: "", data: bigDec };
+            }
+            throw new Error("權限不足 (403)，請確認 PAT 已開啟 Contents Read and write");
+          }
+          if (!r.ok) throw new Error("GitHub 讀取失敗 (" + r.status + ")");
+
+          var etag = r.headers.get("etag") || "";
+          var fileJson = await r.json();
+          var sha = fileJson.sha || "";
+          if (o.knownSha && sha && sha === o.knownSha) {
+            return { exists: true, notModified: true, sha: sha, etag: etag, data: null };
+          }
+
+          var env = null;
+          if (typeof fileJson.content === "string" && fileJson.content.trim()) {
+            var rawText = new TextDecoder("utf-8").decode(fromB64(fileJson.content));
+            env = JSON.parse(rawText);
+          } else if (sha) {
+            env = await ghFetchBlobRaw(sha, ctrl.signal);
+          } else {
+            throw new Error("雲端檔案內容為空，已中止同步以保護資料");
+          }
+          var decrypted = await decryptPayload(env, ghCfg.password);
+          return { exists: true, notModified: false, sha: sha, etag: etag, data: decrypted };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function ghPutFile(dataset, sha) {
+        var env = await encryptPayload(dataset, ghCfg.password);
+        var bytes = new TextEncoder().encode(JSON.stringify(env));
+        var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
+          "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/");
+        var body = {
+          message: "sync steady-sugar " + new Date().toISOString(),
+          content: toB64(bytes),
+          branch: ghCfg.branch || "main"
+        };
+        if (sha) body.sha = sha;
+
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, 25000);
+        try {
+          var r = await fetch(url, {
+            method: "PUT",
+            headers: { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: ctrl.signal
+          });
+          if (r.status === 409) { var err = new Error("CONFLICT_409"); err.code = 409; throw err; }
+          if (r.status === 401) throw new Error("權杖無效或已過期 (401)");
+          if (r.status === 403) throw new Error("權限不足 (403)");
+          if (!r.ok) throw new Error("GitHub 上傳失敗 (" + r.status + ")");
+          var resJson = await r.json();
+          return (resJson && resJson.content && resJson.content.sha) ? resJson.content.sha : "";
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function syncWithGitHub(forceOverwrite, silent) {
+        if (!isGhConfigured()) { if (!silent) showToast("請先填寫 GitHub 帳號、儲存庫、權杖與加密密碼"); return; }
+        if (!navigator.onLine) { syncStatus = "offline"; updateSyncUI(); if (!silent) showToast("目前處於離線狀態"); return; }
+        if (syncStatus === "syncing") return;
+        clearTimeout(pushDebounceTimer);
+        syncStatus = "syncing"; syncErrorMsg = ""; updateSyncUI();
+
+        try {
+          for (var attempt = 0; attempt < 3; attempt++) {
+            try {
+              var remote = null;
+              if (forceOverwrite) {
+                var headers = { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json" };
+                var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
+                  "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ghCfg.branch || "main");
+                var r = await fetch(url, { headers: headers, cache: "no-store" });
+                var sha = r.ok ? (await r.json()).sha : null;
+                remote = { exists: Boolean(sha), notModified: false, sha: sha, etag: "", data: null };
+              } else {
+                var canFastCheck = attempt === 0 && Boolean(ghCfg.remoteSha);
+                remote = await ghFetchFile({
+                  ifNoneMatch: canFastCheck ? (ghCfg.remoteEtag || "") : "",
+                  knownSha: canFastCheck ? (ghCfg.remoteSha || "") : ""
+                });
+
+                var remoteUnchanged = canFastCheck && remote.exists && (remote.notModified || (remote.sha && remote.sha === ghCfg.remoteSha));
+
+                // 快速通道 A：雲端未更動 (304 / SHA 相符) 且本機無新變更 → 直接跳過解密、合併與重繪
+                if (remoteUnchanged && !ghCfg.dirty) {
+                  if (remote.etag) ghCfg.remoteEtag = remote.etag;
+                  ghCfg.lastChannel = "ETag 304 快速略過";
+                  ghCfg.lastSyncAt = Date.now();
+                  saveGhCfg();
+                  syncStatus = "synced";
+                  updateSyncUI();
+                  if (!silent) showToast("✓ 已是最新資料（ETag 304 略過重下與解密）");
+                  return;
+                }
+
+                // 快速通道 B：雲端未更動、僅本機有新修改 → 直接 Gzip 壓縮加密上傳，免除解密與重寫本機庫
+                if (remoteUnchanged && ghCfg.dirty && !state.isPristineDemo) {
+                  var fastSha = await ghPutFile(state, remote.sha || ghCfg.remoteSha);
+                  ghCfg.remoteSha = fastSha || remote.sha || "";
+                  ghCfg.remoteEtag = "";
+                  ghCfg.dirty = false;
+                  ghCfg.lastChannel = "快速壓縮上傳";
+                  ghCfg.lastSyncAt = Date.now();
+                  saveGhCfg();
+                  syncStatus = "synced";
+                  updateSyncUI();
+                  if (!silent) showToast("✓ 雲端 Gzip 壓縮加密同步完成");
+                  return;
+                }
+              }
+
+              var merged = forceOverwrite ? normalizeDataset(state) : mergeDatasets(state, remote.data);
+              merged.isPristineDemo = false;
+              state = merged;
+              await saveState();
+              var newSha = await ghPutFile(state, remote.sha);
+
+              syncStatus = "synced";
+              ghCfg.remoteSha = newSha || remote.sha || "";
+              ghCfg.remoteEtag = "";
+              ghCfg.dirty = false;
+              ghCfg.lastChannel = forceOverwrite ? "強制壓縮覆蓋" : "完整合併同步";
+              ghCfg.lastSyncAt = Date.now();
+              saveGhCfg();
+              renderAll();
+              if (!silent) showToast(forceOverwrite ? "✓ 已以本機資料重新壓縮加密覆蓋雲端" : "✓ 雲端 Gzip 雙向加密同步完成");
+              return;
+            } catch (err) {
+              if (err && err.code === 409 && attempt < 2) {
+                ghCfg.remoteEtag = "";
+                ghCfg.remoteSha = "";
+                continue;
+              }
+              throw err;
+            }
+          }
+        } catch (err) {
+          syncStatus = "error";
+          syncErrorMsg = (err && err.name === "AbortError")
+            ? "連線逾時（超過 25 秒），請稍後再試"
+            : (err && err.message ? err.message : "解密或網路失敗");
+          updateSyncUI();
+          if (!silent) showToast("⚠️ 同步失敗：" + syncErrorMsg);
         }
       }
 
@@ -3378,6 +3738,8 @@
               ghCfg.path = obj.p || obj.path || "steady-sugar-sync.json";
               ghCfg.token = obj.t || obj.token || obj.pat || "";
               if (obj.k || obj.password || obj.pass) ghCfg.password = obj.k || obj.password || obj.pass;
+              ghCfg.remoteSha = "";
+              ghCfg.remoteEtag = "";
               saveGhCfg(); syncGhFormFromCfg(); updateSyncUI(); closeModal("modal-pairing");
               if (ghCfg.password) {
                 showToast("✓ 配對碼匯入成功，正在雙向同步...");
@@ -3401,6 +3763,8 @@
             state = mode === "merge" ? mergeDatasets(state, pendingImportData) : normalizeDataset(pendingImportData);
             state.isPristineDemo = false;
             pendingImportData = null;
+            ghCfg.remoteSha = "";
+            ghCfg.remoteEtag = "";
             closeModal("modal-import-mode");
             await saveState(); renderAll(); markDirty();
             showToast(mode === "merge" ? "✓ 已智慧合併備份資料" : "✓ 已覆蓋還原備份資料"); return;
@@ -3586,10 +3950,18 @@
           }
 
           if (f.id === "gh-sync-form") {
-            ghCfg.owner = $id("gh-owner").value.trim();
-            ghCfg.repo = $id("gh-repo").value.trim();
-            ghCfg.branch = $id("gh-branch").value.trim() || "main";
-            ghCfg.path = $id("gh-path").value.trim() || "steady-sugar-sync.json";
+            var nOwner = $id("gh-owner").value.trim();
+            var nRepo = $id("gh-repo").value.trim();
+            var nBranch = $id("gh-branch").value.trim() || "main";
+            var nPath = $id("gh-path").value.trim() || "steady-sugar-sync.json";
+            if (nOwner !== ghCfg.owner || nRepo !== ghCfg.repo || nBranch !== ghCfg.branch || nPath !== ghCfg.path) {
+              ghCfg.remoteSha = "";
+              ghCfg.remoteEtag = "";
+            }
+            ghCfg.owner = nOwner;
+            ghCfg.repo = nRepo;
+            ghCfg.branch = nBranch;
+            ghCfg.path = nPath;
             ghCfg.token = $id("gh-token").value.trim();
             ghCfg.password = $id("gh-pass").value;
             ghCfg.autoSync = Boolean($id("gh-auto-sync").checked);
@@ -3608,7 +3980,7 @@
           if (document.visibilityState === "visible" && isGhConfigured() && ghCfg.autoSync !== false && navigator.onLine) {
             if (Date.now() - lastPullAttemptAt > 30000) {
               lastPullAttemptAt = Date.now();
-              syncWithGitHub(false);
+              syncWithGitHub(false, true);
             }
           }
         });
@@ -3628,7 +4000,7 @@
         renderAll();
         if (isGhConfigured() && ghCfg.autoSync !== false && navigator.onLine) {
           lastPullAttemptAt = Date.now();
-          syncWithGitHub(false);
+          syncWithGitHub(false, true);
         }
       });
     })();
