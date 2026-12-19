@@ -660,7 +660,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.2</span>
+      <span id="header-ver" class="ver-pill">v2.1.3</span>
     </div>
   </header>
 
@@ -1020,9 +1020,10 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>☁️ GitHub 私人庫加密同步 (iPhone ↔ iPad)</span><span class="meta">v2.0.x 相容</span></div>
+          <div class="card-title"><span>☁️ GitHub 私人庫加密同步 (iPhone ↔ iPad)</span><span class="meta">v2.1.3 壓縮加密</span></div>
           <div id="sync-status-banner" class="sync-status-banner">☁️ 尚未設定 GitHub 私人庫同步</div>
           <div id="sync-scope-box" class="sync-scope-box">統計載入中...</div>
+          <div style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.5;">ℹ️ v2.1.3 起雲端檔改為「壓縮後加密」格式（大幅縮小檔案與流量），內容無變動時不再上傳。<strong>請將 iPhone 與 iPad 都更新到 v2.1.3</strong>，舊版將無法讀取新格式（會顯示解密失敗，但不會覆蓋雲端）。</div>
           <form id="gh-sync-form">
             <div class="form-grid">
               <div class="form-group"><label>GitHub 帳號 (Owner)</label><input type="text" id="gh-owner" placeholder="your-username" autocomplete="off" /></div>
@@ -1062,7 +1063,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.2</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.3</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1081,7 +1082,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.2</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.1.3</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1326,7 +1327,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.2";
+      var APP_VERSION = "v2.1.3";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -1488,7 +1489,7 @@
       var pushDebounceTimer = null;
       var lastPullAttemptAt = 0;
 
-      // ==================== 安全 Base64 與 Web Crypto (v2.0.x 相容) ====================
+      // ==================== 安全 Base64 與 Web Crypto（可讀取 v2.0.x～v2.1.3 所有格式） ====================
       function toB64(bytes) {
         var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
         var bin = "";
@@ -1520,15 +1521,28 @@
         );
       }
 
+      // ==================== v2.1.3：加密前 gzip 壓縮（大幅縮小雲端檔與傳輸量） ====================
+      // iOS / iPadOS 16.4 以上的 Safari 支援 CompressionStream；不支援時自動退回 v2 未壓縮格式
+      var CAN_GZIP = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
+
+      async function pipeBytes(bytes, transform) {
+        var stream = new Blob([bytes]).stream().pipeThrough(transform);
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      function gzipBytes(bytes) { return pipeBytes(bytes, new CompressionStream("gzip")); }
+      function gunzipBytes(bytes) { return pipeBytes(bytes, new DecompressionStream("gzip")); }
+
       async function encryptPayload(obj, pass) {
         var salt = crypto.getRandomValues(new Uint8Array(16));
         var iv = crypto.getRandomValues(new Uint8Array(12));
         var key = await deriveAesKey(pass, salt, 100000);
         var pt = new TextEncoder().encode(JSON.stringify(obj));
+        var useGzip = CAN_GZIP;
+        if (useGzip) pt = await gzipBytes(pt);
         var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, pt));
-        // 輸出標準 v2.0.x 相容外層格式（使用 ciphertext）
-        return {
-          v: 2,
+        // v3 = 先 gzip 再加密（comp: "gzip"）；v2 = 未壓縮（舊版相容格式）
+        var env = {
+          v: useGzip ? 3 : 2,
           app: "steady-sugar",
           alg: "AES-256-GCM",
           kdf: "PBKDF2-SHA256",
@@ -1538,6 +1552,8 @@
           ciphertext: toB64(ct),
           updatedAt: new Date().toISOString()
         };
+        if (useGzip) env.comp = "gzip";
+        return env;
       }
 
       async function decryptPayload(env, pass) {
@@ -1560,6 +1576,7 @@
         var primaryIter = Number(env.iter || env.iterations || env.pbkdf2Iterations) || 100000;
         var probeList = [primaryIter, 100000, 120000, 150000, 200000, 250000, 60000, 50000];
         var tried = {};
+        var plainBytes = null;
 
         for (var i = 0; i < probeList.length; i++) {
           var iters = probeList[i];
@@ -1567,13 +1584,27 @@
           tried[iters] = true;
           try {
             var key = await deriveAesKey(pass, saltBytes, iters);
-            var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, key, ctBytes);
-            return JSON.parse(new TextDecoder("utf-8").decode(pt));
+            plainBytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, key, ctBytes));
+            break;
           } catch (e) {
             // 嘗試下一組常見 PBKDF2 迭代次數
           }
         }
-        throw new Error("端對端解密失敗：請確認兩台裝置的加密密碼完全一致");
+        if (!plainBytes) throw new Error("端對端解密失敗：請確認兩台裝置的加密密碼完全一致");
+
+        // v2.1.3：v3 格式需先解壓縮；v2 未壓縮格式直接解析
+        var comp = String(env.comp || "").toLowerCase();
+        if (comp === "gzip") {
+          if (typeof DecompressionStream !== "function") {
+            throw new Error("此裝置瀏覽器不支援解壓縮（需 iOS / iPadOS 16.4 以上），請更新系統後再同步");
+          }
+          try { plainBytes = await gunzipBytes(plainBytes); }
+          catch (e) { throw new Error("雲端資料解壓縮失敗，已中止同步以保護資料"); }
+        } else if (comp) {
+          throw new Error("無法辨識的雲端壓縮格式（" + comp + "），請將兩台裝置都更新到最新版");
+        }
+        try { return JSON.parse(new TextDecoder("utf-8").decode(plainBytes)); }
+        catch (e) { throw new Error("雲端資料內容無法解析，已中止同步以保護資料"); }
       }
 
       // ==================== 資料正規化（完整相容 v2.0.x & v2.1.x） ====================
@@ -1799,8 +1830,9 @@
         if (L.isPristineDemo && !R.isPristineDemo) return R;
         if (R.isPristineDemo && !L.isPristineDemo) return L;
 
-        var profile = (R.profile.updatedAt || 0) > (L.profile.updatedAt || 0) ? Object.assign({}, R.profile) : Object.assign({}, L.profile);
-        var scoreWeights = (R.scoreWeights.updatedAt || 0) > (L.scoreWeights.updatedAt || 0) ? Object.assign({}, R.scoreWeights) : Object.assign({}, L.scoreWeights);
+        // v2.1.3：時間戳相同時一律採用雲端（R），與 mergeById 規則一致，確保兩台裝置收斂、不會互相來回上傳
+        var profile = (R.profile.updatedAt || 0) >= (L.profile.updatedAt || 0) ? Object.assign({}, R.profile) : Object.assign({}, L.profile);
+        var scoreWeights = (R.scoreWeights.updatedAt || 0) >= (L.scoreWeights.updatedAt || 0) ? Object.assign({}, R.scoreWeights) : Object.assign({}, L.scoreWeights);
 
         var allDates = new Set(Object.keys(L.dailyLogs).concat(Object.keys(R.dailyLogs)));
         var dailyLogs = {};
@@ -1810,7 +1842,7 @@
           var mLog = emptyDayLog(d);
           MEAL_KEYS.forEach(function (m) {
             var lm = ld.meals[m], rm = rd.meals[m];
-            if ((rm.checksUpdatedAt || 0) > (lm.checksUpdatedAt || 0)) {
+            if ((rm.checksUpdatedAt || 0) >= (lm.checksUpdatedAt || 0)) {
               mLog.meals[m].checks = Object.assign({}, rm.checks);
               mLog.meals[m].checksUpdatedAt = rm.checksUpdatedAt;
             } else {
@@ -1835,7 +1867,7 @@
           if (!lv || (Number(rv.updatedAt) || 0) >= (Number(lv.updatedAt) || 0)) delMap[fid] = Object.assign({}, rv);
         });
 
-        var useREx = (R.exercisePresets.updatedAt || 0) > (L.exercisePresets.updatedAt || 0);
+        var useREx = (R.exercisePresets.updatedAt || 0) >= (L.exercisePresets.updatedAt || 0);
         return normalizeDataset({
           profile: profile,
           scoreWeights: scoreWeights,
@@ -1848,6 +1880,28 @@
           isPristineDemo: false,
           clearedByUser: Boolean(L.clearedByUser && R.clearedByUser)
         });
+      }
+
+      // v2.1.3：與陣列順序、物件鍵順序無關的標準化序列化，用來判斷「合併結果是否與雲端內容相同」
+      // （含 id 的物件陣列依 id 排序；任何實質修改都會改變欄位值或 updatedAt，因此不會漏判）
+      function canonicalJson(value) {
+        var walk = function (v) {
+          if (Array.isArray(v)) {
+            var arr = v.map(walk);
+            var allHaveId = arr.length > 0 && arr.every(function (x) {
+              return x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string";
+            });
+            if (allHaveId) arr.sort(function (a, b) { return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0); });
+            return arr;
+          }
+          if (v && typeof v === "object") {
+            var out = {};
+            Object.keys(v).sort().forEach(function (k) { if (v[k] !== undefined) out[k] = walk(v[k]); });
+            return out;
+          }
+          return v;
+        };
+        return JSON.stringify(walk(value));
       }
 
       // ==================== 無版本衝突 IndexedDB + 自動掃描復原 ====================
@@ -2902,54 +2956,106 @@
         }
       }
 
-      async function ghFetchFile() {
-        var headers = { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json" };
-        var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
-          "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ghCfg.branch || "main");
-        var r = await fetch(url, { headers: headers, cache: "no-store" });
-        if (r.status === 404) return { exists: false, sha: null, data: null };
-        if (r.status === 401) throw new Error("權杖無效或已過期 (401)，請更新 Fine-grained PAT");
-        if (r.status === 403) throw new Error("權限不足 (403)，請確認 PAT 已開啟 Contents Read and write");
-        if (!r.ok) throw new Error("GitHub 讀取失敗 (" + r.status + ")");
+      // ==================== v2.1.3：GitHub API（>1MB 大檔相容＋精確錯誤訊息） ====================
+      function ghRepoBase() {
+        return "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo);
+      }
+      function ghContentsUrl(withRef) {
+        return ghRepoBase() + "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/") +
+          (withRef ? "?ref=" + encodeURIComponent(ghCfg.branch || "main") : "");
+      }
+      function ghHeaders(accept) {
+        return { "Authorization": "Bearer " + ghCfg.token, "Accept": accept || "application/vnd.github+json" };
+      }
 
-        var fileJson = await r.json();
-        var b64Content = fileJson.content;
-        // 處理 >1MB 檔案：Contents API 不回傳 content 時自動改抓 Git Blob API
-        if ((!b64Content || typeof b64Content !== "string") && fileJson.sha) {
-          var blobUrl = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
-            "/git/blobs/" + encodeURIComponent(fileJson.sha);
-          var br = await fetch(blobUrl, { headers: headers, cache: "no-store" });
-          if (!br.ok) throw new Error("GitHub Blob 讀取失敗 (" + br.status + ")");
-          var blobJson = await br.json();
-          b64Content = blobJson.content;
+      // 讀取 GitHub 回傳的錯誤內容，區分「權杖無效／檔案過大／次數上限／權限不足」，避免誤導
+      async function ghError(r, action) {
+        var msg = "";
+        try {
+          var j = await r.clone().json();
+          if (j && j.message) msg = String(j.message);
+          if (j && Array.isArray(j.errors)) {
+            msg += " " + j.errors.map(function (e) { return (e && (e.code || e.message)) || ""; }).join(" ");
+          }
+        } catch (e) {}
+        msg = msg.trim();
+        var low = msg.toLowerCase();
+        var tail = msg ? "（GitHub：" + msg + "）" : "";
+        if (r.status === 401) return new Error("權杖無效或已過期 (401)，請更新 Fine-grained PAT");
+        if (/too[_ ]large|too big|larger than|exceeds/.test(low)) {
+          return new Error(action + "失敗：雲端同步檔案過大 (" + r.status + ")" + tail);
         }
-        if (typeof b64Content !== "string" || !b64Content.trim()) {
+        if (r.status === 403 || r.status === 429) {
+          var remain = r.headers && r.headers.get ? r.headers.get("x-ratelimit-remaining") : null;
+          if (low.indexOf("rate limit") >= 0 || remain === "0") {
+            return new Error("GitHub API 呼叫次數已達上限 (" + r.status + ")，請稍後再試");
+          }
+          return new Error("權限不足 (403)，請確認 PAT 已開啟此儲存庫的 Contents Read and write" + tail);
+        }
+        return new Error(action + "失敗 (" + r.status + ")" + tail);
+      }
+
+      // 以 object 媒體類型取得檔案資訊：≤1MB 會附 content；1～100MB 時 content 為空字串（encoding: "none"），但一定有 sha
+      async function ghGetMeta() {
+        var r = await fetch(ghContentsUrl(true), { headers: ghHeaders("application/vnd.github.object+json"), cache: "no-store" });
+        if (r.status === 404) return { exists: false, sha: null, content: "" };
+        if (!r.ok) throw await ghError(r, "GitHub 讀取");
+        var j = await r.json();
+        if (!j || (j.type && j.type !== "file")) throw new Error("同步路徑不是檔案，請確認「同步檔案路徑」設定");
+        return {
+          exists: true,
+          sha: j.sha,
+          content: (j.encoding === "base64" && typeof j.content === "string") ? j.content : ""
+        };
+      }
+
+      async function ghFetchFile() {
+        var meta = await ghGetMeta();
+        if (!meta.exists) return { exists: false, sha: null, data: null, needsRewrite: true };
+
+        var rawText;
+        if (meta.content && meta.content.trim()) {
+          rawText = new TextDecoder("utf-8").decode(fromB64(meta.content));
+        } else {
+          // 1MB～100MB：改用 Git Blob API，以 raw 媒體類型直接下載原始內容（比 base64 少約 25% 流量）
+          var br = await fetch(ghRepoBase() + "/git/blobs/" + encodeURIComponent(meta.sha), {
+            headers: ghHeaders("application/vnd.github.raw+json"), cache: "no-store"
+          });
+          if (!br.ok) throw await ghError(br, "GitHub Blob 讀取");
+          rawText = await br.text();
+        }
+        if (typeof rawText !== "string" || !rawText.trim()) {
           throw new Error("雲端檔案內容為空，已中止同步以保護資料");
         }
-        var rawText = new TextDecoder("utf-8").decode(fromB64(b64Content));
-        var env = JSON.parse(rawText);
+        var env;
+        try { env = JSON.parse(rawText); }
+        catch (e) { throw new Error("雲端檔案不是有效的 JSON，已中止同步以保護資料"); }
         var decrypted = await decryptPayload(env, ghCfg.password);
-        return { exists: true, sha: fileJson.sha, data: decrypted };
+        // 雲端若仍是舊格式（未壓縮 v2 或明文），即使內容相同也重寫一次，以完成格式升級
+        var isCurrentFormat = Boolean(env && typeof env.ciphertext === "string" && (!CAN_GZIP || env.comp === "gzip"));
+        return { exists: true, sha: meta.sha, data: decrypted, needsRewrite: !isCurrentFormat };
       }
 
       async function ghPutFile(dataset, sha) {
         var env = await encryptPayload(dataset, ghCfg.password);
         var bytes = new TextEncoder().encode(JSON.stringify(env));
-        var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
-          "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/");
         var body = {
           message: "sync steady-sugar " + new Date().toISOString(),
           content: toB64(bytes),
           branch: ghCfg.branch || "main"
         };
         if (sha) body.sha = sha;
-        var r = await fetch(url, {
-          method: "PUT",
-          headers: { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
+        var h = ghHeaders("application/vnd.github+json");
+        h["Content-Type"] = "application/json";
+        var r = await fetch(ghContentsUrl(false), { method: "PUT", headers: h, body: JSON.stringify(body) });
         if (r.status === 409) { var err = new Error("CONFLICT_409"); err.code = 409; throw err; }
-        if (!r.ok) throw new Error("GitHub 上傳失敗 (" + r.status + ")");
+        if (r.status === 422) {
+          // 另一台裝置剛好先上傳時，GitHub 有時以 422（sha 不符）回應，視同版本衝突重試
+          var m422 = "";
+          try { m422 = String(((await r.clone().json()) || {}).message || ""); } catch (e) {}
+          if (/sha/i.test(m422)) { var err2 = new Error("CONFLICT_409"); err2.code = 409; throw err2; }
+        }
+        if (!r.ok) throw await ghError(r, "GitHub 上傳");
         return true;
       }
 
@@ -2964,13 +3070,9 @@
             try {
               var remote = null;
               if (forceOverwrite) {
-                // 覆蓋模式僅需取得最新 sha（不因舊密碼無法解密而卡住）
-                var headers = { "Authorization": "Bearer " + ghCfg.token, "Accept": "application/vnd.github+json" };
-                var url = "https://api.github.com/repos/" + encodeURIComponent(ghCfg.owner) + "/" + encodeURIComponent(ghCfg.repo) +
-                  "/contents/" + ghCfg.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ghCfg.branch || "main");
-                var r = await fetch(url, { headers: headers, cache: "no-store" });
-                var sha = r.ok ? (await r.json()).sha : null;
-                remote = { exists: Boolean(sha), sha: sha, data: null };
+                // 覆蓋模式僅需取得最新 sha（不因舊密碼無法解密而卡住；v2.1.3 起 >1MB 檔案也能正確取得 sha）
+                var meta = await ghGetMeta();
+                remote = { exists: meta.exists, sha: meta.sha, data: null, needsRewrite: true };
               } else {
                 // 一般同步：若遠端下載或解密失敗會直接拋出例外中止，絕不覆蓋雲端！
                 remote = await ghFetchFile();
@@ -2978,15 +3080,19 @@
 
               var merged = forceOverwrite ? normalizeDataset(state) : mergeDatasets(state, remote.data);
               merged.isPristineDemo = false;
+              // v2.1.3：合併結果與雲端內容完全相同（且雲端已是最新格式）時不上傳，避免每次開啟 App 都產生新版本
+              var needUpload = forceOverwrite || !remote.exists || remote.needsRewrite ||
+                canonicalJson(merged) !== canonicalJson(normalizeDataset(remote.data));
               state = merged;
               await saveState();
-              await ghPutFile(state, remote.sha);
+              if (needUpload) await ghPutFile(state, remote.sha);
 
               syncStatus = "synced";
               ghCfg.lastSyncAt = Date.now();
               saveGhCfg();
               renderAll();
-              showToast(forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端" : "✓ 雲端雙向加密同步完成");
+              showToast(forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端"
+                : (needUpload ? "✓ 雲端雙向加密同步完成" : "✓ 已是最新（雲端內容相同，未建立新版本）"));
               return;
             } catch (err) {
               if (err && err.code === 409 && attempt < 2) continue;
