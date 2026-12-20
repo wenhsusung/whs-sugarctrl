@@ -616,6 +616,27 @@
     .dd-empty { text-align: center; padding: 6px; font-size: 12px; color: var(--muted); }
     .row-actions { display: flex; gap: 4px; flex-shrink: 0; }
 
+    /* v2.1.6：GitHub 儲存庫用量 */
+    .repo-usage-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: #f8fafc; }
+    .repo-usage-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+    .repo-usage-body { font-size: 12px; color: var(--text-soft); line-height: 1.6; }
+    .repo-usage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 4px 0 8px; }
+    .repo-usage-grid > div { min-width: 0; }
+    .repo-usage-grid strong { display: block; font-size: 14px; color: var(--text); }
+    .repo-alert { border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 12px; line-height: 1.6; }
+    .repo-alert.ok { background: var(--green-bg); color: #166534; border: 1px solid #86efac; }
+    .repo-alert.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .repo-alert.warn { background: var(--amber-bg); color: #92400e; border: 1px solid #fde68a; }
+    .repo-alert.danger { background: var(--red-bg); color: #991b1b; border: 1px solid #fecaca; }
+    .repo-alert ol { margin: 4px 0 0; padding-left: 20px; }
+    .repo-alert li { margin-bottom: 2px; }
+    .nav-btn { position: relative; }
+    .nav-alert-dot {
+      position: absolute; top: 3px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%;
+      background: var(--red); box-shadow: 0 0 0 2px #ffffff; display: none;
+    }
+    .nav-alert-dot.show { display: block; }
+
     /* Modal 與 Toast（全數置於 </nav> 之後） */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
@@ -697,7 +718,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.5</span>
+      <span id="header-ver" class="ver-pill">v2.1.6</span>
     </div>
   </header>
 
@@ -1118,10 +1139,17 @@
             </div>
             <button type="button" class="btn btn-sm btn-danger btn-block" data-action="force-push">⚠️ 以本機覆蓋雲端（重設密碼用）</button>
           </form>
+          <div id="repo-usage-box" class="repo-usage-box">
+            <div class="repo-usage-head">
+              <strong>📦 雲端儲存庫用量</strong>
+              <button type="button" class="btn btn-xs btn-soft" data-action="check-repo-usage">🔄 重新檢查</button>
+            </div>
+            <div id="repo-usage-body" class="repo-usage-body">設定 GitHub 同步後即可檢查儲存庫大小。</div>
+          </div>
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.5</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.6</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1141,7 +1169,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.5</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.1.6</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1161,6 +1189,7 @@
         <span class="nav-ico">📈</span><span>運動與歷程</span>
       </button>
       <button type="button" class="nav-btn" data-action="switch-view" data-view="settings">
+        <span id="nav-settings-dot" class="nav-alert-dot" aria-hidden="true"></span>
         <span class="nav-ico">⚙️</span><span>設定與回診</span>
       </button>
     </div>
@@ -1507,7 +1536,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.5";
+      var APP_VERSION = "v2.1.6";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2442,6 +2471,7 @@
         try { renderExercise(); } catch (e) { showErrorBanner("運動渲染：" + e.message); }
         try { renderSettings(); } catch (e) { showErrorBanner("設定渲染：" + e.message); }
         try { renderActiveDateBars(); renderDayDetail(); } catch (e) { showErrorBanner("日期明細渲染：" + e.message); }
+        try { renderRepoUsage(); } catch (e) { showErrorBanner("儲存庫用量渲染：" + e.message); }
       }
 
       function renderDashboard() {
@@ -3245,6 +3275,7 @@
         return {
           exists: true,
           sha: j.sha,
+          size: Number(j.size) || 0,
           content: (j.encoding === "base64" && typeof j.content === "string") ? j.content : ""
         };
       }
@@ -3346,6 +3377,7 @@
               }
               saveGhCfg();
               renderAll();
+              maybeAutoCheckRepoUsage();
               showToast(forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端"
                 : (needUpload ? "✓ 雲端雙向加密同步完成" : "✓ 已是最新（雲端內容相同，未建立新版本）"));
               return;
@@ -3400,6 +3432,181 @@
           return JSON.parse(cleaned.slice(jStart, jEnd + 1));
         }
         throw new Error("找不到有效的 SS2 或 JSON 配對碼");
+      }
+
+      // ==================== v2.1.6：GitHub 儲存庫用量檢查與提醒 ====================
+      // 門檻依據 GitHub 文件「About large files on GitHub」：儲存庫最好小於 1 GB、強烈建議小於 5 GB；
+      // 單一檔案超過 50 MB 會收到警告，超過 100 MB 會被拒絕。
+      var LS_REPO_STATS_KEY = "steady_sugar_repo_stats_v1";
+      var REPO_NEAR_KB = 750 * 1024;            // 約 750 MB：接近建議上限，先提醒規劃
+      var REPO_IDEAL_KB = 1024 * 1024;          // 1 GB：GitHub 建議上限
+      var REPO_STRONG_KB = 5 * 1024 * 1024;     // 5 GB：GitHub 強烈建議上限
+      var FILE_WARN_BYTES = 50 * 1024 * 1024;   // 50 MB：單一檔案警告
+      var FILE_LIMIT_BYTES = 100 * 1024 * 1024; // 100 MB：單一檔案上限
+      var REPO_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+      var repoStats = null, repoChecking = false, repoCheckError = "";
+
+      function repoStatsKey() {
+        return (ghCfg.owner + "/" + ghCfg.repo + "@" + (ghCfg.branch || "main") + ":" + ghCfg.path).toLowerCase();
+      }
+      function loadRepoStats() {
+        try {
+          var o = JSON.parse(localStorage.getItem(LS_REPO_STATS_KEY) || "null");
+          repoStats = (o && o.key === repoStatsKey()) ? o : null;
+        } catch (e) { repoStats = null; }
+      }
+      function saveRepoStats() {
+        try { localStorage.setItem(LS_REPO_STATS_KEY, JSON.stringify(repoStats)); } catch (e) {}
+      }
+      function fmtBytes(bytes) {
+        var b = Number(bytes) || 0;
+        if (b >= 1024 * 1024 * 1024) return (b / 1073741824).toFixed(2) + " GB";
+        if (b >= 1024 * 1024) return (b / 1048576).toFixed(1) + " MB";
+        if (b >= 1024) return Math.round(b / 1024) + " KB";
+        return b + " B";
+      }
+      // ok｜near（接近 1GB）｜warn（超過 1GB 或檔案超過 50MB）｜danger（超過 5GB 或檔案接近 100MB）
+      function repoLevel(st) {
+        if (!st) return "none";
+        if (st.repoKB >= REPO_STRONG_KB || st.fileBytes >= FILE_LIMIT_BYTES * 0.9) return "danger";
+        if (st.repoKB >= REPO_IDEAL_KB || st.fileBytes >= FILE_WARN_BYTES) return "warn";
+        if (st.repoKB >= REPO_NEAR_KB) return "near";
+        return "ok";
+      }
+      function repoNeedsAttention(st) {
+        var lv = repoLevel(st);
+        return Boolean(st) && (lv === "warn" || lv === "danger" || st.isPrivate === false);
+      }
+
+      // 從 Link 標頭讀出 rel="last" 的頁碼（per_page=1 時即為總筆數）
+      function lastPageFromLink(link) {
+        var parts = String(link || "").split(",");
+        for (var i = 0; i < parts.length; i++) {
+          if (parts[i].indexOf('rel="last"') !== -1) {
+            var m = parts[i].match(/[?&]page=(\d+)/);
+            if (m) return Number(m[1]);
+          }
+        }
+        return null;
+      }
+      async function countSyncCommits() {
+        var base = ghRepoBase() + "/commits?per_page=1&path=" + encodeURIComponent(ghCfg.path) +
+          "&sha=" + encodeURIComponent(ghCfg.branch || "main");
+        var r = await ghFetch(base, { headers: ghHeaders("application/vnd.github+json"), cache: "no-store" }, 30000);
+        if (!r.ok) return null;
+        var last = lastPageFromLink(r.headers.get("link"));
+        if (last) return last;
+        var arr = await r.json();
+        if (!Array.isArray(arr)) return null;
+        if (arr.length === 0) return 0;
+        // 只有 1 筆或讀不到 Link 標頭時，再查第 2 頁確認
+        var r2 = await ghFetch(base + "&page=2", { headers: ghHeaders("application/vnd.github+json"), cache: "no-store" }, 30000);
+        if (!r2.ok) return null;
+        var arr2 = await r2.json();
+        return Array.isArray(arr2) && arr2.length === 0 ? 1 : null;
+      }
+
+      async function checkRepoUsage(auto) {
+        if (!isGhConfigured() || repoChecking) return;
+        if (!navigator.onLine) { if (!auto) showToast("目前離線，連線後再檢查儲存庫用量"); return; }
+        repoChecking = true; repoCheckError = ""; renderRepoUsage();
+        try {
+          var r = await ghFetch(ghRepoBase(), { headers: ghHeaders("application/vnd.github+json"), cache: "no-store" }, 30000);
+          if (r.status === 404) throw new Error("找不到儲存庫，或權杖沒有此儲存庫的存取權 (404)");
+          if (!r.ok) throw await ghError(r, "讀取儲存庫資訊");
+          var info = await r.json();
+          var meta = await ghGetMeta();
+          var commits = null;
+          try { commits = await countSyncCommits(); } catch (e) { commits = null; }
+          var prevAlert = (repoStats && repoStats.key === repoStatsKey()) ? (repoStats.lastAlertAt || 0) : 0;
+          repoStats = {
+            key: repoStatsKey(),
+            checkedAt: Date.now(),
+            repoKB: Number(info.size) || 0,
+            isPrivate: info.private !== false,
+            fileExists: Boolean(meta.exists),
+            fileBytes: meta.exists ? (Number(meta.size) || 0) : 0,
+            commits: commits,
+            lastAlertAt: prevAlert
+          };
+          // 需要處理時跳出提醒：手動檢查每次都提醒；自動檢查最多每 24 小時提醒一次
+          if (repoNeedsAttention(repoStats) && (!auto || Date.now() - prevAlert > REPO_CHECK_INTERVAL_MS)) {
+            repoStats.lastAlertAt = Date.now();
+            var lvTxt = repoStats.isPrivate === false ? "儲存庫目前是公開的"
+              : (repoLevel(repoStats) === "danger" ? "儲存庫用量已超過 GitHub 強烈建議上限" : "儲存庫用量已超過 GitHub 建議上限");
+            setTimeout(function () { showToast("⚠️ " + lvTxt + "，請到「設定與回診」查看處理方式"); }, auto ? 3000 : 0);
+          } else if (!auto) {
+            showToast("✓ 已更新儲存庫用量");
+          }
+          saveRepoStats();
+        } catch (err) {
+          repoCheckError = err && err.message ? err.message : "檢查失敗";
+          if (!auto) showToast("⚠️ 無法檢查儲存庫用量：" + repoCheckError);
+        } finally {
+          repoChecking = false;
+          renderRepoUsage();
+        }
+      }
+      // 同步成功後呼叫：每 24 小時自動檢查一次（約 3 次 API 呼叫）
+      function maybeAutoCheckRepoUsage() {
+        if (!isGhConfigured()) return;
+        if (repoStats && repoStats.key !== repoStatsKey()) repoStats = null;
+        if (!repoStats || Date.now() - (repoStats.checkedAt || 0) > REPO_CHECK_INTERVAL_MS) checkRepoUsage(true);
+      }
+
+      function repoFixStepsHtml() {
+        return '<div style="margin-top:6px;"><strong>建議處理方式：搬到新的私人儲存庫</strong>（App 只用最新的一份同步檔，雲端的舊版本都是加密後的完整副本，可以放心捨棄）</div>' +
+          '<ol>' +
+            '<li>兩台裝置都先按「🔄 立即雙向同步」確認同步完成，並在其中一台按「⬇️ 匯出 JSON 備份」。</li>' +
+            '<li>到 GitHub 建立一個新的 <strong>Private</strong> 儲存庫（例如 ' + escHtml(ghCfg.repo || "steady-sugar-data") + '-2）。</li>' +
+            '<li>如果權杖（Fine-grained PAT）只允許存取特定儲存庫，請到 GitHub 權杖設定把新儲存庫加進去。</li>' +
+            '<li>在上方把「私人儲存庫」改成新名稱，按「💾 儲存並同步」，本機資料會加密上傳到新儲存庫。</li>' +
+            '<li>用「📋 複製配對碼」更新另一台裝置的設定，確認兩台都顯示同步完成。</li>' +
+            '<li>確認沒問題後，到 GitHub 舊儲存庫的 Settings 最下方刪除它，空間才會真正釋放。</li>' +
+          '</ol>';
+      }
+
+      function renderRepoUsage() {
+        var dot = $id("nav-settings-dot");
+        if (!$id("repo-usage-body")) return;
+        if (!isGhConfigured()) {
+          setHtml("repo-usage-body", "設定 GitHub 同步後即可檢查儲存庫大小。");
+          if (dot) dot.classList.remove("show");
+          return;
+        }
+        if (repoStats && repoStats.key !== repoStatsKey()) repoStats = null;
+        var st = repoStats, lv = repoLevel(st), html = "";
+        if (repoChecking) html += '<div>↻ 正在向 GitHub 查詢...</div>';
+        if (repoCheckError) html += '<div style="color:var(--red);font-weight:700;">⚠️ ' + escHtml(repoCheckError) + '</div>';
+        if (st) {
+          var pct = Math.min(100, st.repoKB / REPO_IDEAL_KB * 100);
+          var fill = lv === "danger" ? "fill-red" : (lv === "warn" ? "fill-amber" : (lv === "near" ? "fill-amber" : "fill-teal"));
+          html += '<div class="repo-usage-grid">' +
+            '<div>儲存庫大小<strong>' + fmtBytes(st.repoKB * 1024) + '</strong></div>' +
+            '<div>同步檔案（最新一份）<strong>' + (st.fileExists ? fmtBytes(st.fileBytes) : "尚未建立") + '</strong></div>' +
+            '<div>雲端同步版本數<strong>' + (st.commits == null ? "—" : st.commits.toLocaleString("zh-TW") + " 個") + '</strong></div>' +
+            '<div>上次檢查<strong>' + new Date(st.checkedAt).toLocaleString("zh-TW", { hour12: false, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + '</strong></div>' +
+          '</div>' +
+          '<div class="prog-track"><div class="prog-fill ' + fill + '" style="width:' + Math.max(1, pct).toFixed(1) + '%;"></div></div>' +
+          '<div class="meta" style="margin-top:3px;">長條＝相對於 GitHub 建議上限 1 GB（強烈建議不超過 5 GB）。大小由 GitHub 定期計算，剛同步完可能還沒更新。</div>';
+
+          if (st.isPrivate === false) {
+            html += '<div class="repo-alert danger">🚨 <strong>這個儲存庫是公開的！</strong>同步檔雖然有加密，仍建議立即到 GitHub 儲存庫的 Settings →「Change repository visibility」改為 Private。</div>';
+          }
+          if (lv === "danger") {
+            html += '<div class="repo-alert danger">🚨 <strong>' + (st.repoKB >= REPO_STRONG_KB ? "儲存庫已超過 GitHub 強烈建議的 5 GB 上限" : "同步檔案已接近 GitHub 單一檔案 100 MB 上限") + '</strong>，可能收到 GitHub 通知或無法繼續同步，請儘快處理。' + repoFixStepsHtml() + '</div>';
+          } else if (lv === "warn") {
+            html += '<div class="repo-alert warn">⚠️ <strong>' + (st.repoKB >= REPO_IDEAL_KB ? "儲存庫已超過 GitHub 建議的 1 GB" : "同步檔案已超過 50 MB（GitHub 會對單一檔案發出警告）") + '</strong>，同步仍可運作，但建議找時間處理。' + repoFixStepsHtml() + '</div>';
+          } else if (lv === "near") {
+            html += '<div class="repo-alert info">ℹ️ 已接近 GitHub 建議的 1 GB（目前 ' + fmtBytes(st.repoKB * 1024) + '），目前不用急著處理，可以先規劃。超過 1 GB 時會提醒您並列出處理步驟。</div>';
+          } else if (st.isPrivate !== false) {
+            html += '<div class="repo-alert ok">✓ 用量正常，遠低於 GitHub 建議的 1 GB 上限。</div>';
+          }
+        } else if (!repoChecking && !repoCheckError) {
+          html += '尚未檢查。同步成功後每天會自動檢查一次，也可以按「🔄 重新檢查」。';
+        }
+        setHtml("repo-usage-body", html);
+        if (dot) dot.classList.toggle("show", repoNeedsAttention(st));
       }
 
       // ==================== v2.1.5：指定日期明細查詢與編輯 ====================
@@ -3972,6 +4179,10 @@
             return;
           }
           if (act === "sync-now") { syncWithGitHub(false); return; }
+          if (act === "check-repo-usage") {
+            if (!isGhConfigured()) { showToast("請先填寫並儲存 GitHub 同步設定"); return; }
+            checkRepoUsage(false); return;
+          }
           if (act === "force-push") {
             var logCount = Object.keys(state.dailyLogs || {}).length;
             var hmCount = (state.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; }).length;
@@ -4325,6 +4536,7 @@
           if ($id("settings-icon-preview")) $id("settings-icon-preview").src = window.__APP_ICON_180__;
         }
         loadAndRecoverGhCfg();
+        loadRepoStats();
         bindEvents(); // 同步優先綁定事件，再載入資料庫
         await loadAndRecoverState();
         renderAll();
