@@ -579,6 +579,43 @@
       padding: 9px 11px; font-size: 11.5px; color: var(--text-soft); margin-bottom: 10px; line-height: 1.55;
     }
 
+    /* v2.1.5：指定日期明細（月曆＋各餐明細） */
+    .date-bar .btn-sm { flex-shrink: 0; padding: 6px 9px; }
+    .dd-cal { border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
+    .dd-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .dd-cal-head .date-nav-btn { width: 36px; height: 34px; }
+    .dd-cal-head strong { font-size: 14.5px; }
+    .dd-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .dd-wk { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; padding: 2px 0; }
+    .dd-day {
+      position: relative; height: 38px; border: 1.5px solid transparent; border-radius: 9px;
+      background: #f8fafc; font-size: 13px; font-weight: 700; color: var(--text);
+      cursor: pointer; font-family: inherit; padding: 0 0 6px;
+    }
+    .dd-day.is-empty { background: transparent; cursor: default; }
+    .dd-day.is-future { color: #cbd5e1; }
+    .dd-day.is-today { border-color: var(--primary); }
+    .dd-day.is-selected { background: var(--primary); color: #ffffff; }
+    .dd-dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; }
+    .dd-dot.g { background: var(--green); }
+    .dd-dot.a { background: var(--amber); }
+    .dd-dot.r { background: var(--red); }
+    .dd-day.is-selected .dd-dot { box-shadow: 0 0 0 1.5px #ffffff; }
+    .dd-cal-legend { font-size: 11px; color: var(--muted); margin-top: 6px; text-align: center; }
+    .dd-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .dd-sum > div { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 11px; color: var(--muted); }
+    .dd-sum strong { display: block; font-size: 15px; color: var(--text); }
+    .dd-section { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+    .dd-section-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .dd-habits { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+    .dd-habit {
+      border: 1px solid var(--border); background: #ffffff; border-radius: 999px; padding: 3px 8px;
+      font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; font-family: inherit;
+    }
+    .dd-habit.on { background: var(--green-bg); border-color: #86efac; color: #166534; }
+    .dd-empty { text-align: center; padding: 6px; font-size: 12px; color: var(--muted); }
+    .row-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
     /* Modal 與 Toast（全數置於 </nav> 之後） */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
@@ -660,7 +697,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.4</span>
+      <span id="header-ver" class="ver-pill">v2.1.5</span>
     </div>
   </header>
 
@@ -680,13 +717,14 @@
         <div id="clinical-alert" class="alert-card span-full" style="display:none;"></div>
 
         <div class="date-bar span-full">
-          <button type="button" class="date-nav-btn" data-action="date-prev">◀</button>
+          <button type="button" class="date-nav-btn" data-action="date-prev" aria-label="前一天">◀</button>
           <div class="date-display-wrap">
-            <span id="active-date-display" class="date-display-text"></span>
-            <input type="date" id="active-date-input" aria-label="選擇日期" />
+            <span id="active-date-display" class="date-display-text js-active-date-text"></span>
+            <input type="date" id="active-date-input" class="js-active-date" aria-label="選擇日期" />
           </div>
-          <button type="button" class="date-nav-btn" data-action="date-next">▶</button>
+          <button type="button" class="date-nav-btn" data-action="date-next" aria-label="後一天">▶</button>
           <button type="button" class="btn btn-sm btn-soft" data-action="date-today">今天</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-day-detail">📋 明細</button>
         </div>
 
         <div class="card">
@@ -762,6 +800,16 @@
 
       <!-- ==================== TAB 2: 飲食與碳水 ==================== -->
       <section id="view-diet" class="view ipad-grid">
+        <div class="date-bar span-full">
+          <button type="button" class="date-nav-btn" data-action="date-prev" aria-label="前一天">◀</button>
+          <div class="date-display-wrap">
+            <span class="date-display-text js-active-date-text"></span>
+            <input type="date" class="js-active-date" aria-label="選擇日期" />
+          </div>
+          <button type="button" class="date-nav-btn" data-action="date-next" aria-label="後一天">▶</button>
+          <button type="button" class="btn btn-sm btn-soft" data-action="date-today">今天</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-day-detail">📋 明細</button>
+        </div>
         <div class="card">
           <div class="card-title"><span>🥗 211 餐盤與進食順序打卡</span><span id="diet-date-badge" class="meta"></span></div>
           <div class="pill-row" id="meal-tabs">
@@ -780,7 +828,7 @@
 
           <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong id="diet-meal-title" style="font-size:13.5px;">🍽️ 當日飲食明細</strong>
+              <strong id="diet-meal-title" style="font-size:13.5px;">🍽️ 當日飲食明細 <span class="meta">（✎ 可修改）</span></strong>
               <span id="diet-day-totals" class="meta">0g 碳水｜0 kcal</span>
             </div>
             <div id="logged-foods-list"></div>
@@ -829,6 +877,16 @@
 
       <!-- ==================== TAB 3: 運動與歷程 ==================== -->
       <section id="view-exercise" class="view ipad-grid">
+        <div class="date-bar span-full">
+          <button type="button" class="date-nav-btn" data-action="date-prev" aria-label="前一天">◀</button>
+          <div class="date-display-wrap">
+            <span class="date-display-text js-active-date-text"></span>
+            <input type="date" class="js-active-date" aria-label="選擇日期" />
+          </div>
+          <button type="button" class="date-nav-btn" data-action="date-next" aria-label="後一天">▶</button>
+          <button type="button" class="btn btn-sm btn-soft" data-action="date-today">今天</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-day-detail">📋 明細</button>
+        </div>
         <div class="card">
           <div class="card-title">
             <span>🏃 運動紀錄</span>
@@ -873,7 +931,7 @@
           </form>
 
           <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border);">
-            <strong style="font-size:13.5px;display:block;margin-bottom:6px;">當日與本週運動明細</strong>
+            <strong style="font-size:13.5px;display:block;margin-bottom:6px;">所選日期當週運動明細 <span class="meta">（✎ 可修改）</span></strong>
             <div id="exercise-list"></div>
           </div>
         </div>
@@ -1063,7 +1121,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.4</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.5</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1083,7 +1141,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.4</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.1.5</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1290,6 +1348,127 @@
     </div>
   </div>
 
+  <!-- v2.1.5：指定日期明細查詢與編輯 -->
+  <div id="modal-day-detail" class="modal-backdrop" data-backdrop="modal-day-detail">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>📅 指定日期明細</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="modal-day-detail">✕</button>
+      </div>
+      <div class="dd-cal">
+        <div class="dd-cal-head">
+          <button type="button" class="date-nav-btn" data-action="dd-month" data-delta="-1" aria-label="上個月">‹</button>
+          <strong id="dd-month-label"></strong>
+          <button type="button" class="date-nav-btn" data-action="dd-month" data-delta="1" aria-label="下個月">›</button>
+        </div>
+        <div id="dd-cal-grid" class="dd-cal-grid"></div>
+        <div class="dd-cal-legend">圓點＝當日控糖評分：<span style="color:var(--green);">●</span> ≥80　<span style="color:var(--amber);">●</span> 60–79　<span style="color:var(--red);">●</span> &lt;60</div>
+      </div>
+      <div class="date-bar" style="box-shadow:none;border:1px solid var(--border);padding:6px 8px;">
+        <button type="button" class="date-nav-btn" data-action="date-prev" aria-label="前一天">◀</button>
+        <div class="date-display-wrap">
+          <span class="date-display-text js-active-date-text"></span>
+          <input type="date" class="js-active-date" aria-label="選擇日期" />
+        </div>
+        <button type="button" class="date-nav-btn" data-action="date-next" aria-label="後一天">▶</button>
+        <button type="button" class="btn btn-sm btn-soft" data-action="date-today">今天</button>
+      </div>
+      <div id="dd-body"></div>
+    </div>
+  </div>
+
+  <!-- v2.1.5：編輯單筆飲食紀錄 -->
+  <div id="modal-edit-log" class="modal-backdrop" data-backdrop="modal-edit-log">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>✎ 編輯飲食紀錄</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="modal-edit-log">✕</button>
+      </div>
+      <form id="edit-log-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日期</label>
+            <div class="date-display-wrap date-align-left">
+              <span id="el-date-display" class="date-display-text"></span>
+              <input type="date" id="el-date" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>餐別</label>
+            <select id="el-meal">
+              <option value="breakfast">🌅 早餐</option>
+              <option value="lunch">☀️ 午餐</option>
+              <option value="dinner">🌙 晚餐</option>
+              <option value="snack">🍎 點心</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>餐點名稱</label><input type="text" id="el-name" required /></div>
+        <label style="font-size:12.5px;font-weight:800;display:block;">份量倍率</label>
+        <div class="mult-row">
+          <button type="button" class="mult-step-btn" data-action="el-mult-step" data-delta="-0.5">−</button>
+          <input type="number" id="el-mult" min="0.05" max="99" step="any" inputmode="decimal" style="text-align:center;font-weight:800;" required />
+          <button type="button" class="mult-step-btn" data-action="el-mult-step" data-delta="0.5">＋</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>每份淨碳水 (g)</label><input type="number" id="el-carbs" step="any" min="0" inputmode="decimal" required /></div>
+          <div class="form-group"><label>每份熱量 (kcal)</label><input type="number" id="el-kcal" step="any" min="0" inputmode="decimal" required /></div>
+          <div class="form-group"><label>每份蛋白質 (g)</label><input type="number" id="el-prot" step="any" min="0" inputmode="decimal" required /></div>
+          <div class="form-group">
+            <label>GI 紅綠燈等級</label>
+            <select id="el-gi">
+              <option value="green">🟢 低 GI 綠燈</option>
+              <option value="yellow">🟡 中 GI 黃燈</option>
+              <option value="red">🔴 高 GI 紅燈</option>
+            </select>
+          </div>
+        </div>
+        <div id="el-preview" class="chart-detail" style="margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:2;">💾 儲存修改</button>
+          <button type="button" class="btn btn-danger" style="flex:1;" data-action="el-delete">🗑️ 刪除</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- v2.1.5：編輯單筆運動紀錄 -->
+  <div id="modal-edit-ex" class="modal-backdrop" data-backdrop="modal-edit-ex">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>✎ 編輯運動紀錄</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="modal-edit-ex">✕</button>
+      </div>
+      <form id="edit-ex-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日期</label>
+            <div class="date-display-wrap date-align-left">
+              <span id="ee-date-display" class="date-display-text"></span>
+              <input type="date" id="ee-date" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>運動類型</label>
+            <select id="ee-type">
+              <option value="aerobic">有氧運動</option>
+              <option value="strength">肌力訓練</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>運動名稱</label><input type="text" id="ee-name" required /></div>
+          <div class="form-group"><label>分鐘數</label><input type="number" id="ee-min" min="1" max="600" inputmode="numeric" required /></div>
+        </div>
+        <label class="check-row" style="margin-bottom:10px;"><input type="checkbox" id="ee-postmeal" /> 此為餐後 30 分鐘內控糖運動</label>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:2;">💾 儲存修改</button>
+          <button type="button" class="btn btn-danger" style="flex:1;" data-action="ee-delete">🗑️ 刪除</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 10. 共用確認視窗（取代 confirm） -->
   <div id="modal-confirm" class="modal-backdrop" data-backdrop="modal-confirm">
     <div class="modal-sheet">
@@ -1328,7 +1507,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.4";
+      var APP_VERSION = "v2.1.5";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2262,6 +2441,7 @@
         try { renderDiet(); } catch (e) { showErrorBanner("飲食渲染：" + e.message); }
         try { renderExercise(); } catch (e) { showErrorBanner("運動渲染：" + e.message); }
         try { renderSettings(); } catch (e) { showErrorBanner("設定渲染：" + e.message); }
+        try { renderActiveDateBars(); renderDayDetail(); } catch (e) { showErrorBanner("日期明細渲染：" + e.message); }
       }
 
       function renderDashboard() {
@@ -2412,7 +2592,7 @@
         setText("diet-day-totals", fmtNum(sumC) + "g 碳水｜" + Math.round(sumK) + " kcal");
 
         if (!allLogged.length) {
-          setHtml("logged-foods-list", '<div style="text-align:center;padding:12px;font-size:12.5px;color:var(--muted);">今日尚無餐點紀錄，請從速查庫點選加入。</div>');
+          setHtml("logged-foods-list", '<div style="text-align:center;padding:12px;font-size:12.5px;color:var(--muted);">' + (activeDate === todayStr() ? "今日" : "此日") + '尚無餐點紀錄，請從速查庫點選加入。</div>');
         } else {
           setHtml("logged-foods-list", allLogged.map(function (x) {
             var it = x.item;
@@ -2422,7 +2602,10 @@
                 '<div class="list-title"><span class="badge badge-slate">' + MEAL_LABELS[x.meal] + '</span><span>' + escHtml(it.name) + multTxt + '</span>' + giBadgeHtml(it.gi) + '</div>' +
                 '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g</div>' +
               '</div>' +
-              '<button type="button" class="btn btn-xs btn-danger" data-action="del-logged-food" data-meal="' + x.meal + '" data-item-id="' + escHtml(it.id) + '">✕</button>' +
+              '<div class="row-actions">' +
+                '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-log" data-date="' + escHtml(activeDate) + '" data-meal="' + x.meal + '" data-item-id="' + escHtml(it.id) + '">✎</button>' +
+                '<button type="button" class="btn btn-xs btn-danger" data-action="del-logged-food" data-meal="' + x.meal + '" data-item-id="' + escHtml(it.id) + '">✕</button>' +
+              '</div>' +
             '</div>';
           }).join(""));
         }
@@ -2553,9 +2736,12 @@
             return '<div class="list-item">' +
               '<div class="list-main">' +
                 '<div class="list-title">' + ico + ' ' + escHtml(r.ex.name) + '（' + r.ex.minutes + '分）' + pm + '</div>' +
-                '<div class="list-sub">' + escHtml(r.date) + '</div>' +
+                '<div class="list-sub">' + escHtml(formatDateShort(r.date)) + (r.date === activeDate ? ' <span class="badge badge-teal">所選日期</span>' : '') + '</div>' +
               '</div>' +
-              '<button type="button" class="btn btn-xs btn-danger" data-action="del-ex" data-date="' + escHtml(r.date) + '" data-ex-id="' + escHtml(r.ex.id) + '">✕</button>' +
+              '<div class="row-actions">' +
+                '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-ex" data-date="' + escHtml(r.date) + '" data-ex-id="' + escHtml(r.ex.id) + '">✎</button>' +
+                '<button type="button" class="btn btn-xs btn-danger" data-action="del-ex" data-date="' + escHtml(r.date) + '" data-ex-id="' + escHtml(r.ex.id) + '">✕</button>' +
+              '</div>' +
             '</div>';
           }).join(""));
         }
@@ -3216,6 +3402,199 @@
         throw new Error("找不到有效的 SS2 或 JSON 配對碼");
       }
 
+      // ==================== v2.1.5：指定日期明細查詢與編輯 ====================
+      var HABIT_LABELS = { veg2: "🥬 蔬菜2份", prot1: "🍗 蛋白1份", carb1: "🍠 低GI澱粉", order: "🥢 菜→肉→飯", nosugar: "🍵 無含糖" };
+      var MEAL_ICONS = { breakfast: "🌅", lunch: "☀️", dinner: "🌙", snack: "🍎" };
+      var ddMonth = "";          // 月曆目前顯示的月份 YYYY-MM
+      var editLogCtx = null;     // 正在編輯的飲食紀錄
+      var editExCtx = null;      // 正在編輯的運動紀錄
+
+      function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
+      function formatDateShort(ds) {
+        if (!isValidDate(ds)) return ds || "";
+        var p = ds.split("-").map(Number);
+        var wd = "日一二三四五六".charAt(new Date(p[0], p[1] - 1, p[2]).getDay());
+        if (ds === todayStr()) return p[1] + "月" + p[2] + "日 今天";
+        return (p[0] !== new Date().getFullYear() ? p[0] + "年" : "") + p[1] + "月" + p[2] + "日 週" + wd;
+      }
+      function isModalOpen(id) { var m = $id(id); return Boolean(m && m.classList.contains("open")); }
+
+      function setActiveDate(ds) {
+        if (!isValidDate(ds)) return;
+        activeDate = ds;
+        ddMonth = ds.slice(0, 7);
+        if ($id("ex-date")) $id("ex-date").value = ds;   // 運動表單日期跟著切換，方便補登
+        renderAll();
+      }
+
+      function renderActiveDateBars() {
+        var label = formatDateShort(activeDate);
+        document.querySelectorAll(".js-active-date-text").forEach(function (el) { el.textContent = label; });
+        document.querySelectorAll("input.js-active-date").forEach(function (inp) { if (inp.value !== activeDate) inp.value = activeDate; });
+      }
+
+      function openDayDetail() {
+        ddMonth = activeDate.slice(0, 7);
+        openModal("modal-day-detail");
+        renderActiveDateBars();
+        renderDayDetail();
+      }
+
+      function renderDdCalendar() {
+        if (!/^\d{4}-\d{2}$/.test(ddMonth)) ddMonth = activeDate.slice(0, 7);
+        var y = Number(ddMonth.slice(0, 4)), mo = Number(ddMonth.slice(5, 7));
+        setText("dd-month-label", y + "年" + mo + "月");
+        var lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7;   // 週一為一週開始（與本週統計一致）
+        var days = new Date(y, mo, 0).getDate();
+        var today = todayStr();
+        var html = ["一", "二", "三", "四", "五", "六", "日"].map(function (w) { return '<div class="dd-wk">' + w + '</div>'; }).join("");
+        for (var i = 0; i < lead; i++) html += '<span class="dd-day is-empty"></span>';
+        for (var d = 1; d <= days; d++) {
+          var ds = y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          var cls = "dd-day" + (ds === today ? " is-today" : "") + (ds === activeDate ? " is-selected" : "") + (ds > today ? " is-future" : "");
+          var dot = "";
+          if (state.dailyLogs[ds]) {
+            var det = computeDayScoreDetail(ds);
+            if (det.hasData) dot = '<span class="dd-dot ' + (det.total >= 80 ? "g" : (det.total >= 60 ? "a" : "r")) + '"></span>';
+          }
+          html += '<button type="button" class="' + cls + '" data-action="dd-pick" data-date="' + ds + '">' + d + dot + '</button>';
+        }
+        setHtml("dd-cal-grid", html);
+      }
+
+      function renderDayDetail() {
+        if (!isModalOpen("modal-day-detail")) return;
+        renderDdCalendar();
+        var ds = activeDate;
+        var log = state.dailyLogs[ds] || emptyDayLog(ds);
+        var det = computeDayScoreDetail(ds);
+        var p = state.profile || DEFAULT_PROFILE;
+        var html = '<div class="dd-sum">' +
+          '<div>控糖評分<strong>' + (det.hasData ? det.total : "—") + '</strong>' + (det.hasData ? '<span class="badge ' + det.gradeColor + '" style="font-size:10px;padding:1px 5px;">' + escHtml(det.grade) + '</span>' : '') + '</div>' +
+          '<div>淨碳水<strong>' + fmtNum(det.carbs) + 'g</strong>目標 ' + p.targetCarbs + 'g</div>' +
+          '<div>熱量<strong>' + det.calories + '</strong>目標 ' + p.targetCalories + '</div>' +
+          '<div>運動<strong>' + det.totalExMin + '分</strong>蛋白 ' + fmtNum(det.protein) + 'g</div>' +
+        '</div>';
+        if (!det.hasData) html += '<div class="advice-box" style="margin-bottom:8px;font-size:12px;">這天還沒有紀錄，可以點下方各餐的「＋ 新增」或「＋ 新增運動」補登。</div>';
+
+        MEAL_KEYS.forEach(function (m) {
+          var meal = (log.meals && log.meals[m]) || { checks: {}, items: [] };
+          var items = (meal.items || []).filter(function (it) { return it && !it.deletedAt; });
+          var c = 0, k = 0;
+          items.forEach(function (it) { c += Number(it.carbs) || 0; k += Number(it.calories) || 0; });
+          html += '<div class="dd-section">' +
+            '<div class="dd-section-head"><strong style="font-size:13.5px;">' + MEAL_ICONS[m] + ' ' + MEAL_LABELS[m] + '</strong>' +
+              '<span class="meta">' + (items.length ? fmtNum(c) + 'g 碳水｜' + Math.round(k) + ' kcal' : '未記錄') + '</span></div>' +
+            '<div class="dd-habits">' + Object.keys(HABIT_LABELS).map(function (h) {
+              var on = Boolean(meal.checks && meal.checks[h]);
+              return '<button type="button" class="dd-habit' + (on ? ' on' : '') + '" data-action="dd-toggle-habit" data-meal="' + m + '" data-habit="' + h + '">' + (on ? '✓ ' : '') + HABIT_LABELS[h] + '</button>';
+            }).join("") + '</div>';
+          html += items.map(function (it) {
+            var multTxt = Number(it.multiplier) && Number(it.multiplier) !== 1 ? " ×" + fmtNum(it.multiplier) : "";
+            return '<div class="list-item">' +
+              '<div class="list-main">' +
+                '<div class="list-title"><span>' + escHtml(it.name) + multTxt + '</span>' + giBadgeHtml(it.gi) + '</div>' +
+                '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-log" data-date="' + ds + '" data-meal="' + m + '" data-item-id="' + escHtml(it.id) + '">✎ 編輯</button>' +
+            '</div>';
+          }).join("");
+          html += '<button type="button" class="btn btn-xs btn-soft" style="margin-top:6px;" data-action="dd-add-food" data-meal="' + m + '">＋ 新增' + MEAL_LABELS[m] + '</button>' +
+          '</div>';
+        });
+
+        var exs = (log.exercises || []).filter(function (ex) { return ex && !ex.deletedAt; });
+        html += '<div class="dd-section">' +
+          '<div class="dd-section-head"><strong style="font-size:13.5px;">🏃 運動</strong><span class="meta">' +
+            (exs.length ? '有氧 ' + det.aerobicMin + ' 分｜肌力 ' + det.strengthCount + ' 次' : '未記錄') + '</span></div>';
+        html += exs.map(function (ex) {
+          var ico = ex.type === "strength" ? "🏋️" : "🏃";
+          return '<div class="list-item">' +
+            '<div class="list-main">' +
+              '<div class="list-title">' + ico + ' ' + escHtml(ex.name) + '（' + ex.minutes + '分）' + (ex.postMeal ? '<span class="badge badge-teal">餐後</span>' : '') + '</div>' +
+              '<div class="list-sub">' + (ex.type === "strength" ? "肌力訓練" : "有氧運動") + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-ex" data-date="' + ds + '" data-ex-id="' + escHtml(ex.id) + '">✎ 編輯</button>' +
+          '</div>';
+        }).join("");
+        html += '<button type="button" class="btn btn-xs btn-soft" style="margin-top:6px;" data-action="dd-add-ex">＋ 新增運動</button></div>';
+        setHtml("dd-body", html);
+      }
+
+      function findLogItem(ds, meal, id) {
+        var lg = state.dailyLogs[ds];
+        if (!lg || !lg.meals || !lg.meals[meal]) return null;
+        return (lg.meals[meal].items || []).find(function (x) { return x && x.id === id && !x.deletedAt; }) || null;
+      }
+      function findExItem(ds, id) {
+        var lg = state.dailyLogs[ds];
+        if (!lg || !Array.isArray(lg.exercises)) return null;
+        return lg.exercises.find(function (x) { return x && x.id === id && !x.deletedAt; }) || null;
+      }
+
+      function openEditLogModal(ds, meal, id) {
+        var it = findLogItem(ds, meal, id);
+        if (!it) { showToast("找不到這筆紀錄（可能已在另一台裝置刪除）"); return; }
+        var mult = Number(it.multiplier) > 0 ? Number(it.multiplier) : 1;
+        var init = {
+          mult: mult,
+          c: String(round1((Number(it.carbs) || 0) / mult)),
+          k: String(round1((Number(it.calories) || 0) / mult)),
+          p: String(round1((Number(it.protein) || 0) / mult))
+        };
+        editLogCtx = { date: ds, meal: meal, id: id, init: init };
+        $id("el-date").value = ds;
+        setText("el-date-display", formatDateZh(ds));
+        $id("el-meal").value = meal;
+        $id("el-name").value = it.name || "";
+        $id("el-mult").value = String(mult);
+        $id("el-carbs").value = init.c;
+        $id("el-kcal").value = init.k;
+        $id("el-prot").value = init.p;
+        $id("el-gi").value = normalizeGi(it.gi);
+        updateEditLogPreview();
+        openModal("modal-edit-log");
+      }
+
+      // 計算儲存後的合計值：未改數值則保留原值；只改倍率則依原合計等比例換算；改了每份數值則以「每份 × 倍率」計算
+      function computeEditLogTotals() {
+        var ctx = editLogCtx;
+        var it = ctx ? findLogItem(ctx.date, ctx.meal, ctx.id) : null;
+        var mult = parseFloat($id("el-mult").value);
+        if (!Number.isFinite(mult) || mult <= 0) mult = 1;
+        mult = Math.min(99, Math.max(0.05, mult));
+        var nonneg = function (v) { var n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+        var numsChanged = !ctx || !it || $id("el-carbs").value !== ctx.init.c || $id("el-kcal").value !== ctx.init.k || $id("el-prot").value !== ctx.init.p;
+        if (!numsChanged) {
+          var ratio = mult / ctx.init.mult;
+          if (Math.abs(ratio - 1) < 1e-9) return { multiplier: mult, carbs: Number(it.carbs) || 0, calories: Number(it.calories) || 0, protein: Number(it.protein) || 0 };
+          return { multiplier: mult, carbs: round1((Number(it.carbs) || 0) * ratio), calories: Math.round((Number(it.calories) || 0) * ratio), protein: round1((Number(it.protein) || 0) * ratio) };
+        }
+        return {
+          multiplier: mult,
+          carbs: round1(nonneg($id("el-carbs").value) * mult),
+          calories: Math.round(nonneg($id("el-kcal").value) * mult),
+          protein: round1(nonneg($id("el-prot").value) * mult)
+        };
+      }
+      function updateEditLogPreview() {
+        var t = computeEditLogTotals();
+        setText("el-preview", "合計（×" + fmtNum(t.multiplier) + "）：碳水 " + fmtNum(t.carbs) + "g / 熱量 " + Math.round(t.calories) + " kcal / 蛋白 " + fmtNum(t.protein) + "g");
+      }
+
+      function openEditExModal(ds, id) {
+        var ex = findExItem(ds, id);
+        if (!ex) { showToast("找不到這筆紀錄（可能已在另一台裝置刪除）"); return; }
+        editExCtx = { date: ds, id: id };
+        $id("ee-date").value = ds;
+        setText("ee-date-display", formatDateZh(ds));
+        $id("ee-type").value = ex.type === "strength" ? "strength" : "aerobic";
+        $id("ee-name").value = ex.name || "";
+        $id("ee-min").value = String(ex.minutes || 15);
+        $id("ee-postmeal").checked = Boolean(ex.postMeal);
+        openModal("modal-edit-ex");
+      }
+
       // ==================== 視圖切換、匯出與回診摘要 ====================
       function switchView(v) {
         activeView = v;
@@ -3288,9 +3667,73 @@
             if (inp) inp.type = inp.type === "password" ? "text" : "password";
             return;
           }
-          if (act === "date-prev") { activeDate = shiftDate(activeDate, -1); renderAll(); return; }
-          if (act === "date-next") { activeDate = shiftDate(activeDate, 1); renderAll(); return; }
-          if (act === "date-today") { activeDate = todayStr(); renderAll(); return; }
+          if (act === "date-prev") { setActiveDate(shiftDate(activeDate, -1)); return; }
+          if (act === "date-next") { setActiveDate(shiftDate(activeDate, 1)); return; }
+          if (act === "date-today") { setActiveDate(todayStr()); return; }
+          // ---- v2.1.5：指定日期明細 ----
+          if (act === "open-day-detail") { openDayDetail(); return; }
+          if (act === "dd-pick") { setActiveDate(el.dataset.date); return; }
+          if (act === "dd-month") {
+            var ym = (ddMonth || activeDate.slice(0, 7)).split("-").map(Number);
+            var nd = new Date(ym[0], ym[1] - 1 + Number(el.dataset.delta || 0), 1);
+            ddMonth = nd.getFullYear() + "-" + String(nd.getMonth() + 1).padStart(2, "0");
+            renderDdCalendar(); return;
+          }
+          if (act === "dd-toggle-habit") {
+            if (!state.dailyLogs[activeDate]) state.dailyLogs[activeDate] = emptyDayLog(activeDate);
+            var hm = state.dailyLogs[activeDate].meals[el.dataset.meal];
+            if (!hm) return;
+            hm.checks[el.dataset.habit] = !hm.checks[el.dataset.habit];
+            hm.checksUpdatedAt = now;
+            await saveState(); renderAll(); markDirty(); return;
+          }
+          if (act === "dd-add-food") {
+            activeMeal = MEAL_KEYS.indexOf(el.dataset.meal) >= 0 ? el.dataset.meal : activeMeal;
+            document.querySelectorAll("#meal-tabs .pill").forEach(function (b) { b.classList.toggle("active", b.dataset.meal === activeMeal); });
+            closeModal("modal-day-detail");
+            switchView("diet");
+            setTimeout(function () { var fs = $id("food-search"); if (fs) { fs.scrollIntoView({ block: "center" }); fs.focus(); } }, 120);
+            showToast("請從速查庫點選要加入【" + formatDateShort(activeDate) + " " + MEAL_LABELS[activeMeal] + "】的餐點"); return;
+          }
+          if (act === "dd-add-ex") {
+            closeModal("modal-day-detail");
+            switchView("exercise");
+            if ($id("ex-date")) { $id("ex-date").value = activeDate; setText("ex-date-display", formatDateZh(activeDate)); }
+            setTimeout(function () { var en = $id("ex-name"); if (en) { en.scrollIntoView({ block: "center" }); en.focus(); } }, 120);
+            showToast("請填寫運動內容，將記錄在 " + formatDateShort(activeDate)); return;
+          }
+          if (act === "open-edit-log") { openEditLogModal(el.dataset.date, el.dataset.meal, el.dataset.itemId); return; }
+          if (act === "el-mult-step") {
+            var em = $id("el-mult");
+            var cm = parseFloat(em.value) || 1;
+            em.value = Math.max(0.05, Math.min(99, Math.round((cm + parseFloat(el.dataset.delta)) * 100) / 100));
+            updateEditLogPreview(); return;
+          }
+          if (act === "el-delete") {
+            var lc = editLogCtx;
+            var lit = lc ? findLogItem(lc.date, lc.meal, lc.id) : null;
+            if (!lit) { closeModal("modal-edit-log"); return; }
+            askConfirm("刪除飲食紀錄", "確定要刪除 " + escHtml(formatDateShort(lc.date)) + " " + MEAL_LABELS[lc.meal] + " 的「<strong>" + escHtml(lit.name) + "</strong>」嗎？", "確定刪除", async function () {
+              var t2 = Date.now();
+              lit.deletedAt = t2; lit.updatedAt = t2;
+              closeModal("modal-edit-log");
+              await saveState(); renderAll(); markDirty(); showToast("已刪除飲食紀錄");
+            }, true);
+            return;
+          }
+          if (act === "open-edit-ex") { openEditExModal(el.dataset.date, el.dataset.exId); return; }
+          if (act === "ee-delete") {
+            var xc = editExCtx;
+            var xit = xc ? findExItem(xc.date, xc.id) : null;
+            if (!xit) { closeModal("modal-edit-ex"); return; }
+            askConfirm("刪除運動紀錄", "確定要刪除 " + escHtml(formatDateShort(xc.date)) + " 的「<strong>" + escHtml(xit.name) + "</strong>」嗎？", "確定刪除", async function () {
+              var t3 = Date.now();
+              xit.deletedAt = t3; xit.updatedAt = t3;
+              closeModal("modal-edit-ex");
+              await saveState(); renderAll(); markDirty(); showToast("已刪除運動紀錄");
+            }, true);
+            return;
+          }
           if (act === "open-score-detail") { e.stopPropagation(); openScoreDetailModal(activeDate); return; }
           if (act === "open-score-bar-detail") { openScoreDetailModal(el.dataset.date || selectedScoreBarDate || activeDate); return; }
           if (act === "select-score-bar") { selectedScoreBarDate = el.dataset.date; renderScoreChart(); return; }
@@ -3627,6 +4070,9 @@
           if (t.id === "food-search") renderFoodDbList();
           else if (t.id === "restore-search") renderRestoreFoodsList();
           else if (t.id === "af-mult") updateAddFoodPreview();
+          else if (t.id === "el-mult" || t.id === "el-carbs" || t.id === "el-kcal" || t.id === "el-prot") {
+            updateEditLogPreview();
+          }
           else if (t.dataset && t.dataset.swPair) {
             var peer = $id(t.dataset.swPair);
             if (peer) peer.value = t.value;
@@ -3636,7 +4082,9 @@
 
         document.addEventListener("change", async function (e) {
           var t = e.target; if (!t) return;
-          if (t.id === "active-date-input" && isValidDate(t.value)) { activeDate = t.value; renderAll(); return; }
+          if (t.classList && t.classList.contains("js-active-date")) { if (isValidDate(t.value)) setActiveDate(t.value); return; }
+          if (t.id === "el-date" && isValidDate(t.value)) { setText("el-date-display", formatDateZh(t.value)); return; }
+          if (t.id === "ee-date" && isValidDate(t.value)) { setText("ee-date-display", formatDateZh(t.value)); return; }
           if (t.id === "ex-date" && isValidDate(t.value)) { setText("ex-date-display", formatDateZh(t.value)); return; }
           if (t.id === "hm-date" && isValidDate(t.value)) { setText("hm-date-display", formatDateZh(t.value)); return; }
           if (t.dataset && t.dataset.habit) {
@@ -3693,6 +4141,61 @@
             }
             closeModal("modal-edit-food");
             await saveState(); renderAll(); markDirty(); showToast("✓ 已儲存餐點資料"); return;
+          }
+
+          // ---- v2.1.5：儲存飲食紀錄修改（改日期／餐別時：舊紀錄標記刪除＋在新位置建立新紀錄，確保兩台同步正確） ----
+          if (f.id === "edit-log-form") {
+            var lc2 = editLogCtx;
+            var src = lc2 ? findLogItem(lc2.date, lc2.meal, lc2.id) : null;
+            if (!src) { closeModal("modal-edit-log"); showToast("找不到這筆紀錄（可能已在另一台裝置刪除）"); return; }
+            var nDate = isValidDate($id("el-date").value) ? $id("el-date").value : lc2.date;
+            var nMeal = MEAL_KEYS.indexOf($id("el-meal").value) >= 0 ? $id("el-meal").value : lc2.meal;
+            var tot = computeEditLogTotals();
+            var fields = {
+              name: $id("el-name").value.trim() || "餐點",
+              multiplier: tot.multiplier, carbs: tot.carbs, calories: tot.calories, protein: tot.protein,
+              gi: normalizeGi($id("el-gi").value)
+            };
+            var moved = nDate !== lc2.date || nMeal !== lc2.meal;
+            if (!moved) {
+              var changed = ["name", "multiplier", "carbs", "calories", "protein", "gi"].some(function (k) { return String(src[k]) !== String(fields[k]); });
+              if (!changed) { closeModal("modal-edit-log"); showToast("內容沒有變更"); return; }
+              Object.assign(src, fields, { updatedAt: now });
+            } else {
+              src.deletedAt = now; src.updatedAt = now;
+              if (!state.dailyLogs[nDate]) state.dailyLogs[nDate] = emptyDayLog(nDate);
+              state.dailyLogs[nDate].meals[nMeal].items.push(Object.assign({ id: uid("fi") }, fields, { updatedAt: now }));
+            }
+            closeModal("modal-edit-log");
+            await saveState(); renderAll(); markDirty();
+            showToast(moved ? "✓ 已移到 " + formatDateShort(nDate) + " " + MEAL_LABELS[nMeal] : "✓ 已更新飲食紀錄"); return;
+          }
+
+          // ---- v2.1.5：儲存運動紀錄修改 ----
+          if (f.id === "edit-ex-form") {
+            var xc2 = editExCtx;
+            var xs = xc2 ? findExItem(xc2.date, xc2.id) : null;
+            if (!xs) { closeModal("modal-edit-ex"); showToast("找不到這筆紀錄（可能已在另一台裝置刪除）"); return; }
+            var xDate = isValidDate($id("ee-date").value) ? $id("ee-date").value : xc2.date;
+            var xf = {
+              type: $id("ee-type").value === "strength" ? "strength" : "aerobic",
+              name: $id("ee-name").value.trim() || "運動",
+              minutes: Math.min(600, Math.max(1, parseInt($id("ee-min").value, 10) || 15)),
+              postMeal: Boolean($id("ee-postmeal").checked)
+            };
+            var xMoved = xDate !== xc2.date;
+            if (!xMoved) {
+              var xChanged = ["type", "name", "minutes", "postMeal"].some(function (k) { return String(xs[k]) !== String(xf[k]); });
+              if (!xChanged) { closeModal("modal-edit-ex"); showToast("內容沒有變更"); return; }
+              Object.assign(xs, xf, { updatedAt: now });
+            } else {
+              xs.deletedAt = now; xs.updatedAt = now;
+              if (!state.dailyLogs[xDate]) state.dailyLogs[xDate] = emptyDayLog(xDate);
+              state.dailyLogs[xDate].exercises.push(Object.assign({ id: uid("ex") }, xf, { updatedAt: now }));
+            }
+            closeModal("modal-edit-ex");
+            await saveState(); renderAll(); markDirty();
+            showToast(xMoved ? "✓ 已移到 " + formatDateShort(xDate) : "✓ 已更新運動紀錄"); return;
           }
 
           if (f.id === "exercise-form") {
@@ -3783,7 +4286,7 @@
 
         document.addEventListener("keydown", function (e) {
           if (e.key === "Escape") {
-            ["modal-score-detail", "modal-add-food", "modal-edit-food", "modal-restore-foods", "modal-ex-presets", "modal-copy-pairing", "modal-pairing", "modal-clinic", "modal-import-mode", "modal-confirm"].forEach(closeModal);
+            ["modal-score-detail", "modal-add-food", "modal-edit-food", "modal-restore-foods", "modal-ex-presets", "modal-copy-pairing", "modal-pairing", "modal-clinic", "modal-import-mode", "modal-edit-log", "modal-edit-ex", "modal-day-detail", "modal-confirm"].forEach(closeModal);
           }
         });
 
