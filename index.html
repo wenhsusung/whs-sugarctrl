@@ -637,6 +637,30 @@
     }
     .nav-alert-dot.show { display: block; }
 
+    /* v2.1.7：營養標示貼上解析 */
+    .label-box { border: 1px dashed #93c5fd; background: #f0f7ff; border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; }
+    .label-box > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #1e40af; list-style: none; padding: 2px 0; }
+    .label-box > summary::-webkit-details-marker { display: none; }
+    .label-box > summary::after { content: "▾"; float: right; color: #60a5fa; }
+    .label-box[open] > summary::after { content: "▴"; }
+    .label-howto { font-size: 12px; color: var(--text-soft); line-height: 1.6; margin: 6px 0 8px; }
+    .label-howto ol { margin: 2px 0 0; padding-left: 18px; }
+    .label-actions { display: flex; gap: 6px; margin: 6px 0 2px; }
+    .label-actions .btn { flex: 1; }
+    .label-result { font-size: 12px; line-height: 1.6; margin-top: 6px; }
+    .label-result .lr-ok { color: #166534; font-weight: 700; }
+    .label-result .lr-err { color: #991b1b; font-weight: 700; }
+    .label-basis { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    .label-basis label { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: var(--text); margin: 0; }
+    .label-basis input { margin: 0; }
+    .label-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; margin: 4px 0; }
+    .label-table td { padding: 3px 8px; border-bottom: 1px solid #eef2f7; font-size: 12px; }
+    .label-table td:last-child { text-align: right; font-weight: 700; color: var(--text); }
+    .label-table tr.lr-main td { background: #ecfdf5; color: #166534; }
+    .label-fiber { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; margin: 6px 0 2px; color: var(--text); font-weight: 600; }
+    .label-fiber input { margin-top: 3px; }
+    .label-note { font-size: 11px; color: var(--muted); }
+
     /* Modal 與 Toast（全數置於 </nav> 之後） */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
@@ -718,7 +742,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.6</span>
+      <span id="header-ver" class="ver-pill">v2.1.7</span>
     </div>
   </header>
 
@@ -859,7 +883,10 @@
         <div class="card">
           <div class="card-title">
             <span>🚦 台灣外食紅綠燈速查＆碳水估算</span>
-            <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food">＋ 自訂餐點</button>
+            <span style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food-label">🏷️ 掃標示</button>
+              <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food">＋ 自訂餐點</button>
+            </span>
           </div>
           <div class="form-group">
             <input type="text" id="food-search" placeholder="搜尋便當、麵食、地瓜、豆漿、飲料..." />
@@ -1149,7 +1176,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.6</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.7</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1169,7 +1196,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.6</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.1.7</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1243,6 +1270,23 @@
       </div>
       <form id="edit-food-form">
         <input type="hidden" id="ef-id" />
+        <details id="ef-label-box" class="label-box">
+          <summary>🏷️ 從營養標示自動填入（免打字、不需網路）</summary>
+          <div class="label-howto">
+            <ol>
+              <li>點一下下方輸入框，從跳出的選單點<strong>「掃描文字」</strong>（相機圖示），對準包裝上的營養標示，再點「插入」。</li>
+              <li>或在「相機」或「照片」App 長按標示上的文字 →「全選」→「拷貝」，再回來按<strong>「📋 貼上」</strong>。</li>
+            </ol>
+            讀到數字後會自動填入下方欄位，<strong>請核對後再儲存</strong>。（需支援「原況文字」的 iPhone／iPad）
+          </div>
+          <textarea id="ef-label-text" rows="4" placeholder="在這裡掃描或貼上營養標示文字，例如：&#10;每一份量 30 公克　本包裝含 5 份&#10;熱量 150 大卡　碳水化合物 18 公克 ..."></textarea>
+          <div class="label-actions">
+            <button type="button" class="btn btn-sm btn-soft" data-action="paste-nutrition-label">📋 貼上</button>
+            <button type="button" class="btn btn-sm btn-soft" data-action="parse-nutrition-label">🔍 重新解析</button>
+            <button type="button" class="btn btn-sm btn-soft" data-action="clear-nutrition-label">清除</button>
+          </div>
+          <div id="ef-label-result" class="label-result"></div>
+        </details>
         <div class="form-group"><label>餐點名稱</label><input type="text" id="ef-name" required placeholder="例如：家常煎鮭魚便當（飯半碗）" /></div>
         <div class="form-grid">
           <div class="form-group"><label>估算淨碳水 (g)</label><input type="number" id="ef-carbs" step="any" min="0" inputmode="decimal" required /></div>
@@ -1536,7 +1580,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.6";
+      var APP_VERSION = "v2.1.7";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -3001,8 +3045,346 @@
         setText("af-calc-preview", "加入至【" + MEAL_LABELS[activeMeal] + "】：碳水 " + fmtNum(f.carbs * m) + "g / 熱量 " + Math.round(f.calories * m) + " kcal / 蛋白 " + fmtNum(f.protein * m) + "g");
       }
 
-      function openEditFoodModal(foodId) {
+      // ==================== v2.1.7：營養標示文字解析（純本機、不需網路與 AI） ====================
+      // 輸入：iOS「掃描文字／原況文字」或手動貼上的營養標示文字
+      // 輸出：{ ok, serving, servings, cols, per:{serv,p100}, mode, warnings }
+      var LABEL_NUTRIENT_KEYS = ["kcal", "protein", "fat", "satfat", "transfat", "carbs", "sugar", "fiber", "sodium"];
+      var LABEL_OTHER_NUTRIENT_RE = /膽固醇|胆固醇|鈣|钙|鉀|钾|鐵|铁|鋅|锌|鎂|镁|磷|維生素|维生素|維他命|膽鹼|乳糖|糖醇|赤藻|麥芽|山梨|蔗糖|葡萄糖|果糖|水分|灰分|添加糖|cholesterol|calcium|potassium|iron|vitamin/i;
+      var LABEL_UNIT_WORD_RE = /^(大卡|千卡|卡路里|卡|千焦|公克|克|毫克|微克|毫升|公升|kcal|kj|g|mg|mcg|μg|ug|ml|l)$/i;
+
+      function labelKeyOf(word) {
+        var w = String(word || "");
+        if (/飽和|饱和|saturated/i.test(w)) return "satfat";
+        if (/反式|trans/i.test(w)) return "transfat";
+        if (/添加糖|added/i.test(w)) return "other";
+        if (/糖醇|赤藻|麥芽糖醇|山梨/.test(w)) return "other";
+        if (/膳食纖維|膳食纤维|纖維|纤维|fib(er|re)/i.test(w)) return "fiber";
+        if (/碳水|carbohydrate|carb/i.test(w)) return "carbs";
+        if (/蛋白|protein/i.test(w)) return "protein";
+        if (/脂肪|^fat$|total\s*fat/i.test(w)) return "fat";
+        if (/熱量|热量|能量|energy|calorie/i.test(w)) return "kcal";
+        if (/鈉|钠|sodium/i.test(w)) return "sodium";
+        if (/^(總糖|总糖|糖|糖類|糖类|糖質|糖质)$|^sugars?$/i.test(w)) return "sugar";
+        if (LABEL_OTHER_NUTRIENT_RE.test(w)) return "other";
+        return null;
+      }
+
+      function labelUnitKind(u) {
+        var s = String(u || "").toLowerCase();
+        if (!s) return "";
+        if (/^(大卡|千卡|卡路里|卡|kcal)$/.test(s)) return "kcal";
+        if (/^(千焦|kj)$/.test(s)) return "kj";
+        if (/^(毫克|mg)$/.test(s)) return "mg";
+        if (/^(微克|mcg|μg|ug)$/.test(s)) return "ug";
+        if (/^(公克|克|g)$/.test(s)) return "g";
+        if (/^(毫升|ml)$/.test(s)) return "ml";
+        if (s === "%") return "pct";
+        return "";
+      }
+
+      function normalizeLabelText(text) {
+        var s = String(text || "");
+        // 全形數字與符號轉半形
+        s = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+             .replace(/[．。](?=\d)/g, ".").replace(/[％]/g, "%").replace(/[：]/g, ":")
+             .replace(/[（]/g, "(").replace(/[）]/g, ")").replace(/[ｇＧ]/g, "g").replace(/\u00a0|\u3000/g, " ");
+        s = s.replace(/(\d),(\d{3})(?!\d)/g, "$1$2"); // 1,050 → 1050
+        s = s.replace(/(\d)\s+\.\s*(\d)/g, "$1.$2");  // 「3 .5」→ 3.5（辨識常見斷字）
+        return s;
+      }
+
+      function parseNutritionLabel(rawText) {
+        var res = { ok: false, serving: null, servings: null, cols: [], per: { serv: {}, p100: {} }, mode: "", warnings: [], foundKeys: [] };
+        var s = normalizeLabelText(rawText);
+        if (!s.trim()) { res.warnings.push("尚未貼上任何文字"); return res; }
+
+        // 1) 每一份量、本包裝含 N 份
+        var servAt = s.search(/每\s*一?\s*份\s*量/);
+        if (servAt !== -1) {
+          var seg = s.substr(servAt, 40);
+          var mServ = seg.match(/(\d+(?:\.\d+)?)\s*(公克|克|g|毫升|ml)(?![a-z])/i);
+          if (mServ) {
+            res.serving = { size: parseFloat(mServ[1]), unit: labelUnitKind(mServ[2]) === "ml" ? "ml" : "g" };
+            s = s.slice(0, servAt) + " " + s.slice(servAt + mServ.index + mServ[0].length);
+          } else {
+            s = s.replace(/每\s*一?\s*份\s*量/, " ");
+          }
+        }
+        var mPack = s.match(/本\s*包\s*[裝装]\s*含\s*[:]?\s*(\d+(?:\.\d+)?)\s*份/);
+        if (mPack) { res.servings = parseFloat(mPack[1]); s = s.replace(mPack[0], " "); }
+
+        // 2) 欄位標題（依出現順序決定欄位）
+        var heads = [];
+        var reServHead = /每\s*一?\s*份(?!\s*量)|per\s*serving/gi, reP100 = /每\s*100\s*(公克|克|g|毫升|ml)|per\s*100\s*(g|ml)/gi, rePct = /每日參考值百分比|每日参考值百分比|每日參考值|每日参考值|%\s*DV|daily\s*value/gi, m;
+        while ((m = reServHead.exec(s))) heads.push({ pos: m.index, type: "serv" });
+        while ((m = reP100.exec(s))) heads.push({ pos: m.index, type: "p100" });
+        while ((m = rePct.exec(s))) heads.push({ pos: m.index, type: "pct" });
+        heads.sort(function (a, b) { return a.pos - b.pos; });
+        heads.forEach(function (h) { if (res.cols.indexOf(h.type) === -1) res.cols.push(h.type); });
+        s = s.replace(reServHead, " ").replace(reP100, " ").replace(rePct, " ");
+        s = s.replace(/(營養標示|营养标示|營養成分表?|营养成分表?|營養標籤|Nutrition\s*Facts?)/gi, " ");
+
+        // 3) 斷詞：標籤（文字）與數值（數字＋單位）
+        var tokens = [];
+        var reTok = /([<＜≦]?\s*\d+(?:\.\d+)?)\s*(大卡|千卡|卡路里|千焦|kcal|kj|公克|毫克|微克|毫升|mcg|μg|mg|ml|g|克|卡|%)?|([\u4e00-\u9fffA-Za-z]+)/gi;
+        while ((m = reTok.exec(s))) {
+          if (m[3]) {
+            var word = m[3];
+            if (LABEL_UNIT_WORD_RE.test(word)) { tokens.push({ t: "unit", unit: labelUnitKind(word) }); continue; }
+            var key = labelKeyOf(word);
+            if (key) tokens.push({ t: "label", key: key, word: word });
+          } else {
+            var num = parseFloat(String(m[1]).replace(/[<＜≦\s]/g, ""));
+            if (!Number.isFinite(num)) continue;
+            var kind = labelUnitKind(m[2] || "");
+            if (kind === "pct") continue; // 每日參考值百分比欄位不採用
+            tokens.push({ t: "val", num: num, unit: kind });
+          }
+        }
+
+        // 4) 依標籤分組（列式：「熱量 150大卡 500大卡」或標籤與數值分行）
+        var rows = [], cur = null, pending = [];
+        tokens.forEach(function (tk) {
+          if (tk.t === "label") { cur = { key: tk.key, word: tk.word, vals: [], unitHint: "" }; rows.push(cur); }
+          else if (tk.t === "unit") { if (cur && !cur.vals.length) cur.unitHint = tk.unit; }
+          else if (cur) cur.vals.push(tk);
+          else pending.push(tk);
+        });
+        var known = rows.filter(function (r) { return r.key !== "other"; });
+        if (!known.length) { res.warnings.push("找不到熱量、蛋白質、碳水化合物等項目，請確認貼上的是營養標示"); return res; }
+
+        var withVals = known.filter(function (r) { return r.vals.length > 0; }).length;
+        var valueCols = res.cols.filter(function (c) { return c !== "pct"; });
+
+        if (withVals >= Math.max(1, Math.ceil(known.length / 2))) {
+          res.mode = "row";
+        } else {
+          // 5) 欄式：先列出所有項目名稱，再列出所有數值（原況文字複製表格時常見）
+          res.mode = "column";
+          var labels = rows.slice();
+          var pool = [];
+          rows.forEach(function (r) { pool = pool.concat(r.vals); });
+          pool = pending.concat(pool);
+          var withUnit = pool.filter(function (v) { return v.unit; });
+          if (withUnit.length >= labels.length) pool = withUnit; // 有單位者優先，排除日期等雜訊
+          var n = labels.length, nCols = 0;
+          if (n && pool.length % n === 0) nCols = pool.length / n;
+          else if (n && pool.length > n && pool.length < 2 * n) nCols = 1;
+          else if (n && pool.length >= 2 * n) nCols = 2;
+          if (!nCols) { res.warnings.push("數值數量與項目對不上，無法自動判讀，請改用手動輸入或重新掃描"); return res; }
+          nCols = Math.min(nCols, 2);
+          var interleaved = true;
+          if (nCols === 2) {
+            var scoreI = 0, scoreC = 0;
+            for (var i = 0; i < n; i++) {
+              var a = pool[2 * i], b = pool[2 * i + 1], c = pool[i], d = pool[i + n];
+              if (a && b && a.unit && a.unit === b.unit) scoreI++;
+              if (c && d && c.unit && c.unit === d.unit) scoreC++;
+            }
+            interleaved = scoreI >= scoreC;
+            if (scoreI === scoreC) res.warnings.push("無法確定兩欄數值的排列順序，請特別核對");
+          }
+          labels.forEach(function (r, idx) {
+            if (nCols === 1) { if (pool[idx]) r.vals = [pool[idx]]; }
+            else {
+              var v1 = interleaved ? pool[2 * idx] : pool[idx];
+              var v2 = interleaved ? pool[2 * idx + 1] : pool[idx + n];
+              r.vals = [v1, v2].filter(Boolean);
+            }
+          });
+          res.warnings.push("文字為欄式排列，已依順序對應，請逐項核對");
+        }
+
+        // 6) 決定欄位意義
+        var maxVals = 0;
+        known.forEach(function (r) { maxVals = Math.max(maxVals, r.vals.length); });
+        if (!valueCols.length) {
+          valueCols = maxVals >= 2 ? ["serv", "p100"] : ["serv"];
+          res.warnings.push(maxVals >= 2 ? "未偵測到欄位標題，假設第一欄為「每份」、第二欄為「每 100 公克」" : "未偵測到欄位標題，假設數值為「每份」");
+        } else if (valueCols.length === 1 && maxVals >= 2) {
+          valueCols = valueCols[0] === "p100" ? ["p100", "serv"] : ["serv", "p100"];
+        }
+
+        // 7) 換算並寫入
+        var seen = {};
+        known.forEach(function (r) {
+          if (seen[r.key]) return; // 同一項目只取第一次出現（避免「糖」等子項目重複）
+          seen[r.key] = true;
+          r.vals.slice(0, valueCols.length).forEach(function (v, i) {
+            var col = valueCols[i] === "p100" ? "p100" : "serv";
+            var unit = v.unit || r.unitHint || "";
+            var val = v.num;
+            if (r.key === "kcal") {
+              if (unit === "kj") val = val / 4.184;
+              else if (unit && unit !== "kcal") return;
+            } else if (r.key === "sodium") {
+              if (unit === "g") val = val * 1000;
+              else if (unit === "ug") val = val / 1000;
+            } else {
+              if (unit === "mg") val = val / 1000;
+              else if (unit === "kcal" || unit === "kj") return;
+            }
+            res.per[col][r.key] = Math.round(val * 100) / 100;
+          });
+        });
+
+        // 只有每 100 公克時，以每一份量換算每份
+        if (!Object.keys(res.per.serv).length && Object.keys(res.per.p100).length && res.serving && res.serving.size > 0) {
+          Object.keys(res.per.p100).forEach(function (k) { res.per.serv[k] = Math.round(res.per.p100[k] * res.serving.size) / 100; });
+          res.derivedServ = true;
+        }
+        LABEL_NUTRIENT_KEYS.forEach(function (k) { if (res.per.serv[k] != null || res.per.p100[k] != null) res.foundKeys.push(k); });
+        res.ok = res.per.serv.carbs != null || res.per.p100.carbs != null || res.per.serv.kcal != null || res.per.p100.kcal != null;
+        if (!res.ok) res.warnings.push("沒有讀到熱量或碳水化合物的數值");
+        return res;
+      }
+
+      // 依選擇的基準（每份／每 100 / 整包）算出要填入表單的數值與檢查結果
+      function computeLabelBasis(p, basis, deductFiber) {
+        var src = null, factor = 1, desc = "", unit = p.serving && p.serving.unit === "ml" ? "毫升" : "公克";
+        var hasServ = Object.keys(p.per.serv).length > 0, hasP100 = Object.keys(p.per.p100).length > 0;
+        if (basis === "p100") {
+          if (hasP100) src = p.per.p100;
+          else if (hasServ && p.serving && p.serving.size > 0) { src = p.per.serv; factor = 100 / p.serving.size; }
+          desc = "每 100 " + unit;
+        } else if (basis === "pack") {
+          if (hasServ && p.servings > 0) { src = p.per.serv; factor = p.servings; }
+          desc = "整包" + (p.servings ? "（" + fmtNum(p.servings) + " 份）" : "");
+        } else {
+          if (hasServ) src = p.per.serv;
+          else if (hasP100 && p.serving && p.serving.size > 0) { src = p.per.p100; factor = p.serving.size / 100; }
+          desc = "每份" + (p.serving ? "（" + fmtNum(p.serving.size) + " " + unit + "）" : "");
+        }
+        if (!src) return null;
+        function g(k) { return src[k] != null ? src[k] * factor : null; }
+        var out = { basis: basis, desc: desc, kcal: g("kcal"), protein: g("protein"), fat: g("fat"), carbs: g("carbs"), sugar: g("sugar"), fiber: g("fiber"), sodium: g("sodium"), warnings: [] };
+        out.netCarbs = out.carbs;
+        out.fiberDeducted = false;
+        if (out.carbs != null && deductFiber && out.fiber != null && out.fiber > 0 && out.fiber <= out.carbs) {
+          out.netCarbs = out.carbs - out.fiber; out.fiberDeducted = true;
+        }
+        // 合理性檢查：4×蛋白 + 9×脂肪 + 4×碳水 與標示熱量比對
+        if (out.kcal != null && out.protein != null && out.fat != null && out.carbs != null) {
+          var est = out.protein * 4 + out.fat * 9 + out.carbs * 4;
+          var diff = Math.abs(est - out.kcal);
+          out.kcalCheck = Math.round(est);
+          if (diff > 30 * Math.max(1, factor) && diff > out.kcal * 0.25) {
+            out.warnings.push("依蛋白質、脂肪、碳水推算約 " + Math.round(est) + " 大卡，與標示 " + Math.round(out.kcal) + " 大卡差距較大，可能有數字辨識錯誤或讀錯欄位");
+          }
+        }
+        var per100 = p.per.p100;
+        if ((per100.protein || 0) + (per100.fat || 0) + (per100.carbs || 0) > 105) {
+          out.warnings.push("每 100 公克的蛋白質＋脂肪＋碳水超過 100 公克，數字可能有誤");
+        }
+        if (out.carbs == null) out.warnings.push("沒有讀到碳水化合物，請手動填寫淨碳水");
+        if (out.protein == null) out.warnings.push("沒有讀到蛋白質，請手動填寫");
+        if (out.kcal == null) out.warnings.push("沒有讀到熱量，請手動填寫");
+        return out;
+      }
+
+      // ---- v2.1.7：營養標示 UI ----
+      var labelCtx = { parsed: null, basis: "serv", deductFiber: false, lastAutoTip: "", timer: null };
+
+      function resetLabelBox(openIt) {
+        labelCtx.parsed = null; labelCtx.basis = "serv"; labelCtx.deductFiber = false; labelCtx.lastAutoTip = "";
+        if (labelCtx.timer) { clearTimeout(labelCtx.timer); labelCtx.timer = null; }
+        if ($id("ef-label-text")) $id("ef-label-text").value = "";
+        setHtml("ef-label-result", "");
+        var box = $id("ef-label-box");
+        if (box) box.open = !!openIt;
+      }
+
+      function labelBasisOptions(p) {
+        var hasServ = Object.keys(p.per.serv).length > 0, hasP100 = Object.keys(p.per.p100).length > 0, sz = p.serving && p.serving.size > 0;
+        var unit = p.serving && p.serving.unit === "ml" ? "毫升" : "公克";
+        var opts = [];
+        if (hasServ || (hasP100 && sz)) opts.push({ v: "serv", t: "每份" + (sz ? "（" + fmtNum(p.serving.size) + unit + "）" : "") });
+        if (hasP100 || (hasServ && sz)) opts.push({ v: "p100", t: "每 100" + unit });
+        if ((hasServ || (hasP100 && sz)) && p.servings > 0 && p.servings !== 1) opts.push({ v: "pack", t: "整包（" + fmtNum(p.servings) + " 份）" });
+        return opts;
+      }
+
+      function runLabelParse(silentIfEmpty) {
+        var text = $id("ef-label-text") ? $id("ef-label-text").value : "";
+        if (!text.trim()) { if (!silentIfEmpty) setHtml("ef-label-result", '<span class="lr-err">請先掃描或貼上營養標示文字</span>'); else setHtml("ef-label-result", ""); labelCtx.parsed = null; return; }
+        var p = parseNutritionLabel(text);
+        labelCtx.parsed = p;
+        if (!p.ok) {
+          setHtml("ef-label-result", '<div class="lr-err">⚠️ 無法判讀</div>' + p.warnings.map(function (w) { return "<div>• " + escHtml(w) + "</div>"; }).join(""));
+          return;
+        }
+        var opts = labelBasisOptions(p);
+        if (!opts.some(function (o) { return o.v === labelCtx.basis; })) labelCtx.basis = opts.length ? opts[0].v : "serv";
+        applyLabelToForm();
+      }
+
+      function applyLabelToForm() {
+        var p = labelCtx.parsed; if (!p || !p.ok) return;
+        var r = computeLabelBasis(p, labelCtx.basis, labelCtx.deductFiber);
+        if (!r) { setHtml("ef-label-result", '<span class="lr-err">⚠️ 這個基準缺少換算所需的份量資訊</span>'); return; }
+        function r1(n) { return Math.round(n * 10) / 10; }
+        if (r.netCarbs != null && $id("ef-carbs")) $id("ef-carbs").value = r1(r.netCarbs);
+        if (r.kcal != null && $id("ef-kcal")) $id("ef-kcal").value = Math.round(r.kcal);
+        if (r.protein != null && $id("ef-prot")) $id("ef-prot").value = r1(r.protein);
+
+        // 控糖小建議欄：空白或仍是上次自動帶入的內容時，才更新為標示摘要
+        var tipEl = $id("ef-tip");
+        if (tipEl && (!tipEl.value.trim() || tipEl.value === labelCtx.lastAutoTip)) {
+          var parts = [];
+          if (r.sugar != null) parts.push("糖 " + fmtNum(r.sugar) + "g");
+          if (r.fiber != null) parts.push("纖維 " + fmtNum(r.fiber) + "g");
+          if (r.sodium != null) parts.push("鈉 " + Math.round(r.sodium) + "mg");
+          var auto = "標示" + r.desc + (p.servings && r.basis !== "pack" ? "，本包裝 " + fmtNum(p.servings) + " 份" : "") + (parts.length ? "：" + parts.join("、") : "");
+          tipEl.value = auto; labelCtx.lastAutoTip = auto;
+        }
+
+        var names = { kcal: "熱量", protein: "蛋白質", fat: "脂肪", carbs: "碳水化合物", sugar: "糖", fiber: "膳食纖維", sodium: "鈉" };
+        var found = ["kcal", "protein", "fat", "carbs", "sugar", "fiber", "sodium"].filter(function (k) { return r[k] != null; }).map(function (k) { return names[k]; });
+        var html = '<div class="lr-ok">✓ 已填入下方欄位（' + escHtml(r.desc) + '）</div>';
+        html += '<div class="label-note">讀到：' + escHtml(found.join("、")) + '</div>';
+        var opts = labelBasisOptions(p);
+        if (opts.length > 1) {
+          html += '<div class="label-basis">' + opts.map(function (o) {
+            return '<label><input type="radio" name="ef-label-basis" value="' + o.v + '"' + (o.v === labelCtx.basis ? " checked" : "") + ' />' + escHtml(o.t) + '</label>';
+          }).join("") + '</div>';
+        }
+        function row(label, v, unit, cls) { return v == null ? "" : '<tr' + (cls ? ' class="' + cls + '"' : "") + '><td>' + label + '</td><td>' + (unit === "kcal" ? Math.round(v) + " 大卡" : unit === "mg" ? Math.round(v) + " 毫克" : fmtNum(v) + " 公克") + '</td></tr>'; }
+        html += '<table class="label-table">' +
+          row("熱量", r.kcal, "kcal") + row("蛋白質", r.protein, "g") + row("脂肪", r.fat, "g") +
+          row("碳水化合物", r.carbs, "g") + row("　糖", r.sugar, "g") + row("膳食纖維", r.fiber, "g") + row("鈉", r.sodium, "mg") +
+          row("➜ 填入淨碳水", r.netCarbs, "g", "lr-main") + '</table>';
+        if (r.fiber != null && r.fiber > 0) {
+          html += '<label class="label-fiber"><input type="checkbox" id="ef-label-fiber"' + (labelCtx.deductFiber ? " checked" : "") + ' />從碳水化合物扣除膳食纖維</label>' +
+            '<div class="label-note">若不確定這個產品的「碳水化合物」是否已含膳食纖維，建議不要扣除，寧可高估、避免低估。</div>';
+        } else if (r.carbs != null) {
+          html += '<div class="label-note">標示未列膳食纖維，淨碳水以碳水化合物總量計算（較保守）。</div>';
+        }
+        var warns = (p.warnings || []).concat(r.warnings || []);
+        if (p.derivedServ) warns.push("標示只有每 100 公克的數值，每份是依「每一份量」換算");
+        if (warns.length) {
+          html += '<div class="repo-alert warn">' + warns.map(function (w) { return "⚠️ " + escHtml(w); }).join("<br>") + '</div>';
+        }
+        html += '<div class="label-note" style="margin-top:4px;">GI 燈號無法從營養標示得知，請自行選擇。' + ($id("ef-name") && !$id("ef-name").value.trim() ? "記得填寫餐點名稱。" : "") + '</div>';
+        setHtml("ef-label-result", html);
+      }
+
+      async function pasteNutritionLabel() {
+        var ta = $id("ef-label-text"); if (!ta) return;
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("no-clipboard");
+          var txt = await navigator.clipboard.readText();
+          if (!txt || !txt.trim()) { showToast("剪貼簿沒有文字，請先拷貝營養標示"); return; }
+          ta.value = txt;
+          runLabelParse(false);
+        } catch (err) {
+          ta.focus();
+          showToast("無法直接讀取剪貼簿，請長按輸入框選擇「貼上」");
+        }
+      }
+
+      function openEditFoodModal(foodId, opts) {
         var f = foodId ? getMergedFoods().find(function (x) { return x.id === foodId; }) : null;
+        resetLabelBox(!!(opts && opts.label));
         setText("ef-title", f ? "編輯餐點資料" : "新增自訂餐點");
         if ($id("ef-id")) $id("ef-id").value = f ? f.id : "";
         if ($id("ef-name")) $id("ef-name").value = f ? f.name : "";
@@ -3970,6 +4352,18 @@
           }
           if (act === "open-add-food") { openAddFoodModal(el.dataset.foodId); return; }
           if (act === "open-new-food") { openEditFoodModal(null); return; }
+          if (act === "open-new-food-label") {
+            openEditFoodModal(null, { label: true });
+            setTimeout(function () { var ta = $id("ef-label-text"); if (ta) ta.focus(); }, 80);
+            return;
+          }
+          if (act === "paste-nutrition-label") { pasteNutritionLabel(); return; }
+          if (act === "parse-nutrition-label") { runLabelParse(false); return; }
+          if (act === "clear-nutrition-label") {
+            var keepOpen = true; resetLabelBox(keepOpen);
+            if ($id("ef-label-text")) $id("ef-label-text").focus();
+            return;
+          }
           if (act === "open-edit-food") { e.stopPropagation(); openEditFoodModal(el.dataset.foodId); return; }
           if (act === "edit-from-add") { closeModal("modal-add-food"); openEditFoodModal(selectedFoodId); return; }
           if (act === "mult-step") {
@@ -4281,6 +4675,10 @@
           if (t.id === "food-search") renderFoodDbList();
           else if (t.id === "restore-search") renderRestoreFoodsList();
           else if (t.id === "af-mult") updateAddFoodPreview();
+          else if (t.id === "ef-label-text") {
+            if (labelCtx.timer) clearTimeout(labelCtx.timer);
+            labelCtx.timer = setTimeout(function () { labelCtx.timer = null; runLabelParse(true); }, 450);
+          }
           else if (t.id === "el-mult" || t.id === "el-carbs" || t.id === "el-kcal" || t.id === "el-prot") {
             updateEditLogPreview();
           }
@@ -4294,6 +4692,8 @@
         document.addEventListener("change", async function (e) {
           var t = e.target; if (!t) return;
           if (t.classList && t.classList.contains("js-active-date")) { if (isValidDate(t.value)) setActiveDate(t.value); return; }
+          if (t.name === "ef-label-basis") { labelCtx.basis = t.value; applyLabelToForm(); return; }
+          if (t.id === "ef-label-fiber") { labelCtx.deductFiber = !!t.checked; applyLabelToForm(); return; }
           if (t.id === "el-date" && isValidDate(t.value)) { setText("el-date-display", formatDateZh(t.value)); return; }
           if (t.id === "ee-date" && isValidDate(t.value)) { setText("ee-date-display", formatDateZh(t.value)); return; }
           if (t.id === "ex-date" && isValidDate(t.value)) { setText("ex-date-display", formatDateZh(t.value)); return; }
