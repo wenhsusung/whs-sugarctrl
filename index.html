@@ -742,7 +742,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.7</span>
+      <span id="header-ver" class="ver-pill">v2.1.8</span>
     </div>
   </header>
 
@@ -1176,7 +1176,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.7</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.8</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1196,7 +1196,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.7</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.1.8</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1274,8 +1274,8 @@
           <summary>🏷️ 從營養標示自動填入（免打字、不需網路）</summary>
           <div class="label-howto">
             <ol>
-              <li>點一下下方輸入框，從跳出的選單點<strong>「掃描文字」</strong>（相機圖示），對準包裝上的營養標示，再點「插入」。</li>
-              <li>或在「相機」或「照片」App 長按標示上的文字 →「全選」→「拷貝」，再回來按<strong>「📋 貼上」</strong>。</li>
+              <li>在「相機」App 對準營養標示，點右下角<strong>「原況文字」</strong>圖示 →<strong>「拷貝全部」</strong>，再回來點飲食頁的<strong>「🏷️ 掃標示」</strong>，會自動讀取剪貼簿並填入（出現「貼上」泡泡時點一下）。</li>
+              <li>也可以在「照片」App 長按標示文字 →「全選」→「拷貝」，再按下方<strong>「📋 貼上」</strong>；或點輸入框 →「自動填寫」→「掃描文字」直接掃描。</li>
             </ol>
             讀到數字後會自動填入下方欄位，<strong>請核對後再儲存</strong>。（需支援「原況文字」的 iPhone／iPad）
           </div>
@@ -1580,7 +1580,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.7";
+      var APP_VERSION = "v2.1.8";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -3368,6 +3368,47 @@
         setHtml("ef-label-result", html);
       }
 
+      // ---- v2.1.8：點「🏷️ 掃標示」時自動讀取剪貼簿 ----
+      var labelLastSavedText = ""; // 本次開啟期間最後一次存成餐點的標示原文（只在記憶體，不存檔）
+
+      function labelHint(msg) {
+        setHtml("ef-label-result", '<div class="label-note">💡 ' + escHtml(msg) + '</div>');
+      }
+
+      function autoPasteLabelOnOpen() {
+        var ta = $id("ef-label-text");
+        function focusTa() { if (ta) ta.focus(); }
+        var pr = null;
+        try {
+          // 必須在點擊事件中同步呼叫，iOS 才會顯示「貼上」泡泡
+          if (navigator.clipboard && navigator.clipboard.readText) pr = navigator.clipboard.readText();
+        } catch (e) { pr = null; }
+        if (!pr || typeof pr.then !== "function") { setTimeout(focusTa, 80); return; }
+        labelHint("正在讀取剪貼簿…（如果出現「貼上」泡泡，請點一下）");
+        pr.then(function (txt) {
+          var modal = $id("modal-edit-food");
+          if (!modal || !modal.classList.contains("open") || !ta) return;
+          if (ta.value.trim()) return; // 使用者已自行輸入或掃描，不覆蓋
+          txt = String(txt || "");
+          if (!txt.trim()) { labelHint("剪貼簿沒有文字。請先在「相機」App 拷貝營養標示，或在下方掃描、貼上。"); focusTa(); return; }
+          if (labelLastSavedText && txt.trim() === labelLastSavedText) {
+            labelHint("剪貼簿裡還是剛才存過的標示。請先拷貝新的標示；若確定要再用一次，請按「📋 貼上」。");
+            return;
+          }
+          var p = parseNutritionLabel(txt);
+          if (!p.ok) { labelHint("剪貼簿裡的文字看起來不是營養標示。請先拷貝營養標示，或在下方掃描、貼上。"); focusTa(); return; }
+          ta.value = txt;
+          runLabelParse(false);
+          showToast("✓ 已從剪貼簿讀取營養標示，請核對");
+        }).catch(function () {
+          var modal = $id("modal-edit-food");
+          if (!modal || !modal.classList.contains("open")) return;
+          if (ta && ta.value.trim()) return;
+          labelHint("沒有讀取剪貼簿。可以在下方掃描，或拷貝營養標示後按「📋 貼上」。");
+          focusTa();
+        });
+      }
+
       async function pasteNutritionLabel() {
         var ta = $id("ef-label-text"); if (!ta) return;
         try {
@@ -4354,7 +4395,7 @@
           if (act === "open-new-food") { openEditFoodModal(null); return; }
           if (act === "open-new-food-label") {
             openEditFoodModal(null, { label: true });
-            setTimeout(function () { var ta = $id("ef-label-text"); if (ta) ta.focus(); }, 80);
+            autoPasteLabelOnOpen();
             return;
           }
           if (act === "paste-nutrition-label") { pasteNutritionLabel(); return; }
@@ -4731,6 +4772,8 @@
 
           if (f.id === "edit-food-form") {
             var fid = $id("ef-id").value;
+            var lblTxt = $id("ef-label-text") ? $id("ef-label-text").value.trim() : "";
+            if (lblTxt && labelCtx.parsed && labelCtx.parsed.ok) labelLastSavedText = lblTxt;
             var obj = {
               name: $id("ef-name").value.trim(),
               carbs: Math.max(0, parseFloat($id("ef-carbs").value) || 0),
