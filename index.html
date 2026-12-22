@@ -661,6 +661,45 @@
     .label-fiber input { margin-top: 3px; }
     .label-note { font-size: 11px; color: var(--muted); }
 
+    /* v2.1.9：重複餐點提醒 */
+    .dup-box .dup-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 8px; margin-top: 6px; }
+    .dup-box .dup-info { min-width: 0; flex: 1; }
+    .dup-box .dup-name { font-weight: 700; color: var(--text); word-break: break-all; }
+    .dup-box .dup-meta { font-size: 11px; color: var(--text-soft); }
+    .dup-box .dup-tag { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 0 6px; margin-right: 4px; background: #fef3c7; color: #92400e; }
+    .dup-box .btn { flex-shrink: 0; white-space: nowrap; }
+
+    /* v2.2.0：整理重複餐點 */
+    .dupm-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px dashed #cbd5e1; border-radius: 10px; margin-bottom: 8px; font-size: 12px; color: var(--text-soft); }
+    .dupm-bar.has { border-color: #fcd34d; background: #fffbeb; color: #92400e; font-weight: 700; }
+    .dupm-cfg-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .dupm-cfg-grid label { font-size: 11px; }
+    .dupm-group { border: 1px solid #fde68a; background: #fffbeb; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+    .dupm-group-head { font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 4px; }
+    .dupm-item { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
+    .dupm-item.keep { border-color: #34d399; box-shadow: 0 0 0 1px #34d399 inset; }
+    .dupm-item input[type="radio"] { margin: 0; flex-shrink: 0; }
+    .dupm-item .dupm-info { flex: 1; min-width: 0; }
+    .dupm-item .dupm-name { font-weight: 700; color: var(--text); word-break: break-all; }
+    .dupm-item .dupm-meta { font-size: 11px; color: var(--text-soft); }
+    .dupm-item .btn { flex-shrink: 0; }
+    .dupm-item .dup-tag { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 0 6px; margin-right: 4px; background: #fef3c7; color: #92400e; }
+    .dupm-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .dupm-actions .btn { flex: 1; }
+
+    /* v2.2.1：常吃排序、久未使用的自訂餐點 */
+    .food-sort-row { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12px; color: var(--text-soft); }
+    .food-sort-row .pill { padding: 3px 10px; font-size: 12px; }
+    .food-usage { font-size: 11px; color: var(--primary); font-weight: 700; margin-top: 2px; }
+    .cleanup-sec-title { font-size: 14px; font-weight: 800; color: var(--text); margin: 14px 0 6px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cleanup-sec-title:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .cleanup-sec-title select { width: auto; height: 30px; font-size: 12px; padding: 0 8px; }
+    .stale-item { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin-top: 6px; font-size: 12px; }
+    .stale-item input { margin: 0; flex-shrink: 0; }
+    .stale-item .stale-info { flex: 1; min-width: 0; }
+    .stale-item .stale-name { font-weight: 700; color: var(--text); word-break: break-all; }
+    .stale-item .stale-meta { font-size: 11px; color: var(--text-soft); }
+
     /* Modal 與 Toast（全數置於 </nav> 之後） */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
@@ -742,7 +781,7 @@
     </div>
     <div class="header-right">
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.1.8</span>
+      <span id="header-ver" class="ver-pill">v2.2.2</span>
     </div>
   </header>
 
@@ -898,9 +937,18 @@
             <button type="button" class="pill" data-action="food-filter" data-filter="red">🔴 紅燈</button>
             <button type="button" class="pill" data-action="food-filter" data-filter="custom">⭐ 自訂</button>
           </div>
+          <div id="dupm-bar" class="dupm-bar">
+            <span id="dupm-bar-text">檢查餐點清單</span>
+            <button type="button" class="btn btn-xs btn-soft" data-action="open-dup-foods">🧹 整理清單</button>
+          </div>
           <div id="deleted-builtin-bar" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px dashed #cbd5e1;border-radius:10px;margin-bottom:8px;font-size:12px;color:var(--text-soft);">
             <span id="deleted-builtin-count">已移除 0 項內建餐點</span>
             <button type="button" class="btn btn-xs btn-soft" data-action="open-restore-foods">↺ 還原已刪除內建餐點</button>
+          </div>
+          <div class="food-sort-row">
+            <span>排序：</span>
+            <button type="button" class="pill" data-action="food-sort" data-sort="freq">🍽️ 常吃優先</button>
+            <button type="button" class="pill" data-action="food-sort" data-sort="default">預設順序</button>
           </div>
           <div id="food-db-list" class="list-box"></div>
         </div>
@@ -1176,7 +1224,7 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.1.8</span></div>
+          <div class="card-title"><span>📋 回診與資料管理</span><span class="meta">v2.2.2</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;border:1px solid var(--border);">
             <img id="settings-icon-preview" style="width:52px;height:52px;border-radius:12px;box-shadow:0 3px 8px rgba(15,92,82,0.22);" alt="App Icon" />
             <div style="flex:1;min-width:0;">
@@ -1196,7 +1244,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.1.8</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.2.2</strong> • Local-First Offline PWA
           </div>
         </div>
       </section>
@@ -1239,6 +1287,46 @@
   </div>
 
   <!-- 2. 加入餐點（自由輸入份量倍率） -->
+  <!-- v2.2.0：整理重複餐點 -->
+  <div id="modal-dup-foods" class="modal-backdrop" data-backdrop="modal-dup-foods">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>🧹 整理餐點清單</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="modal-dup-foods">✕</button>
+      </div>
+      <div class="cleanup-sec-title" style="border-top:none;padding-top:0;margin-top:2px;"><span>🔁 疑似重複的餐點</span></div>
+      <details id="dupm-settings" class="label-box">
+        <summary id="dupm-settings-summary">⚙️ 比對靈敏度</summary>
+        <div class="form-group" style="margin:6px 0 0;">
+          <select id="dup-preset">
+            <option value="strict">嚴格：只抓幾乎完全相同的</option>
+            <option value="standard">標準（建議）</option>
+            <option value="loose">寬鬆：數值稍有差異也抓</option>
+            <option value="custom">自訂</option>
+          </select>
+        </div>
+        <div id="dup-custom-box" class="dupm-cfg-grid" style="display:none;">
+          <div class="form-group"><label>碳水容許 (g)</label><input type="number" id="dup-carb-abs" step="any" min="0" max="20" inputmode="decimal" /></div>
+          <div class="form-group"><label>熱量容許 (kcal)</label><input type="number" id="dup-kcal-abs" step="any" min="0" max="200" inputmode="decimal" /></div>
+          <div class="form-group"><label>或百分比 (%)</label><input type="number" id="dup-rel-pct" step="any" min="0" max="30" inputmode="decimal" /></div>
+        </div>
+        <label class="label-fiber"><input type="checkbox" id="dup-similar-name" />也列出「只有名稱相近」的餐點</label>
+        <div id="dup-cfg-desc" class="label-note"></div>
+        <div class="label-note">🔄 靈敏度、「不是重複」與「保留」標記會跟著資料同步到另一台（另一台需為 v2.2.2 以上）。</div>
+      </details>
+      <div id="dupm-body"></div>
+      <div class="cleanup-sec-title">
+        <span>🗂️ 久未使用的自訂餐點</span>
+        <select id="stale-months">
+          <option value="3">3 個月沒吃</option>
+          <option value="6">6 個月沒吃</option>
+          <option value="12">12 個月沒吃</option>
+        </select>
+      </div>
+      <div id="stale-body"></div>
+    </div>
+  </div>
+
   <div id="modal-add-food" class="modal-backdrop" data-backdrop="modal-add-food">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -1302,6 +1390,7 @@
           </div>
         </div>
         <div class="form-group"><label>控糖小建議（選填）</label><input type="text" id="ef-tip" placeholder="例如：先吃蔬菜與蛋白質再吃飯" /></div>
+        <div id="ef-dup-box" class="dup-box"></div>
         <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:8px;">💾 儲存餐點資料</button>
         <div id="ef-extra-actions" style="display:flex;gap:8px;"></div>
       </form>
@@ -1580,7 +1669,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.1.8";
+      var APP_VERSION = "v2.2.2";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -1910,6 +1999,61 @@
         };
       }
 
+      // v2.2.2：跟著資料同步的偏好設定（重複比對靈敏度、「不是重複」標記、「保留」標記）
+      var DUP_CFG_PRESET_NAMES = ["strict", "standard", "loose", "custom"];
+      function normalizePrefs(raw, cutoff) {
+        var r = raw && typeof raw === "object" ? raw : {};
+        var out = { dupCfg: null, dupIgnore: {}, staleKeep: {} };
+        var c = r.dupCfg;
+        if (c && typeof c === "object" && DUP_CFG_PRESET_NAMES.indexOf(c.preset) !== -1) {
+          var nb = function (v, lo, hi, d) { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+          out.dupCfg = {
+            preset: c.preset,
+            carbAbs: nb(c.carbAbs, 0, 20, 0.5),
+            kcalAbs: nb(c.kcalAbs, 0, 200, 5),
+            relPct: nb(c.relPct, 0, 30, 3),
+            similarName: Boolean(c.similarName),
+            updatedAt: Number(c.updatedAt) || 1
+          };
+        }
+        if (r.dupIgnore && typeof r.dupIgnore === "object") {
+          Object.keys(r.dupIgnore).forEach(function (k) {
+            var v = r.dupIgnore[k];
+            if (!v || typeof v !== "object" || k.indexOf("|") === -1) return;
+            var upd = Number(v.updatedAt) || 1;
+            if (!v.ignored && upd < cutoff) return; // 取消標記的紀錄保留一段時間後清除
+            out.dupIgnore[k] = { ignored: Boolean(v.ignored), updatedAt: upd };
+          });
+        }
+        if (r.staleKeep && typeof r.staleKeep === "object") {
+          Object.keys(r.staleKeep).forEach(function (id) {
+            var v = r.staleKeep[id];
+            if (!v || typeof v !== "object") return;
+            var until = Number(v.until) || 0;
+            if (until < cutoff) return; // 早已過期的「保留」標記清除
+            out.staleKeep[id] = { until: until, updatedAt: Number(v.updatedAt) || 1 };
+          });
+        }
+        return out;
+      }
+      function mergeKeyedLww(a, b) {
+        var out = {};
+        Object.keys(a || {}).forEach(function (k) { out[k] = Object.assign({}, a[k]); });
+        Object.keys(b || {}).forEach(function (k) {
+          if (!out[k] || (Number(b[k].updatedAt) || 0) >= (Number(out[k].updatedAt) || 0)) out[k] = Object.assign({}, b[k]);
+        });
+        return out;
+      }
+      function mergePrefs(L, R) {
+        var lc = L.dupCfg, rc = R.dupCfg;
+        var dupCfg = !lc ? rc : (!rc ? lc : ((rc.updatedAt || 0) >= (lc.updatedAt || 0) ? rc : lc));
+        return {
+          dupCfg: dupCfg ? Object.assign({}, dupCfg) : null,
+          dupIgnore: mergeKeyedLww(L.dupIgnore, R.dupIgnore),
+          staleKeep: mergeKeyedLww(L.staleKeep, R.staleKeep)
+        };
+      }
+
       function normalizeDataset(rawInput) {
         var unwrapped = rawInput && typeof rawInput === "object" ? (rawInput.data || rawInput.state || rawInput) : {};
         var cutoff = Date.now() - TOMBSTONE_TTL_MS;
@@ -2063,6 +2207,7 @@
           foodOverrides: fOv,
           deletedBuiltinFoods: delMap,
           exercisePresets: { items: epItems, updatedAt: epUpdated },
+          prefs: normalizePrefs(unwrapped.prefs, cutoff),
           isPristineDemo: Boolean(unwrapped.isPristineDemo),
           clearedByUser: Boolean(unwrapped.clearedByUser)
         };
@@ -2135,6 +2280,7 @@
           foodOverrides: fOv,
           deletedBuiltinFoods: delMap,
           exercisePresets: useREx ? R.exercisePresets : L.exercisePresets,
+          prefs: mergePrefs(L.prefs, R.prefs),
           isPristineDemo: false,
           clearedByUser: Boolean(L.clearedByUser && R.clearedByUser)
         });
@@ -2516,6 +2662,12 @@
         try { renderSettings(); } catch (e) { showErrorBanner("設定渲染：" + e.message); }
         try { renderActiveDateBars(); renderDayDetail(); } catch (e) { showErrorBanner("日期明細渲染：" + e.message); }
         try { renderRepoUsage(); } catch (e) { showErrorBanner("儲存庫用量渲染：" + e.message); }
+        try {
+          dupCfg = loadDupCfg();
+          renderDupBar();
+          var dm = $id("modal-dup-foods");
+          if (dm && dm.classList.contains("open")) { renderDupFoodsModal(); renderStaleSection(); }
+        } catch (e) { showErrorBanner("重複餐點檢查：" + e.message); }
       }
 
       function renderDashboard() {
@@ -2688,6 +2840,12 @@
         renderDietChart();
       }
 
+      var FOOD_SORT_KEY = "steady_sugar_food_sort_v1";
+      function foodSortMode() {
+        var v = ""; try { v = localStorage.getItem(FOOD_SORT_KEY) || ""; } catch (e) {}
+        return v === "default" ? "default" : "freq";
+      }
+
       function renderFoodDbList() {
         var delList = getDeletedBuiltinFoods();
         var bar = $id("deleted-builtin-bar");
@@ -2704,16 +2862,31 @@
           return true;
         });
 
+        var sortMode = foodSortMode();
+        document.querySelectorAll('[data-action="food-sort"]').forEach(function (b) { b.classList.toggle("active", b.dataset.sort === sortMode); });
+        var usage = countFoodUsage();
+        if (sortMode === "freq") {
+          var orig = {}; foods.forEach(function (f, i) { orig[f.id] = i; });
+          foods.sort(function (a, b) {
+            var ua = usageOf(usage, a.name), ub = usageOf(usage, b.name);
+            if (ub.count !== ua.count) return ub.count - ua.count;
+            if (ua.last !== ub.last) return ua.last < ub.last ? 1 : -1;
+            return orig[a.id] - orig[b.id];
+          });
+        }
+
         if (!foods.length) {
           setHtml("food-db-list", '<div style="text-align:center;padding:18px;font-size:12.5px;color:var(--muted);">找不到符合條件的餐點，可點擊右上角「＋ 自訂餐點」。</div>');
           return;
         }
         setHtml("food-db-list", foods.map(function (f) {
           var tag = f.isCustom ? '<span class="badge badge-teal">⭐ 自訂</span>' : (f.isEdited ? '<span class="badge badge-slate">已編輯</span>' : '');
+          var u = usageOf(usage, f.name);
+          var usageHtml = u.count ? '<div class="food-usage">🍽️ 已記錄 ' + u.count + ' 次・最近 ' + escHtml(Number(u.last.slice(5, 7)) + "/" + Number(u.last.slice(8, 10))) + '</div>' : '';
           return '<div class="list-item" style="cursor:pointer;" data-action="open-add-food" data-food-id="' + escHtml(f.id) + '">' +
             '<div class="list-main">' +
               '<div class="list-title"><span>' + escHtml(f.name) + '</span>' + giBadgeHtml(f.gi) + tag + '</div>' +
-              '<div class="list-sub">' + escHtml(f.tip || "點擊加入目前餐次") + '</div>' +
+              '<div class="list-sub">' + escHtml(f.tip || "點擊加入目前餐次") + '</div>' + usageHtml +
             '</div>' +
             '<div style="text-align:right;margin-right:4px;flex-shrink:0;">' +
               '<div style="font-size:12.5px;font-weight:800;color:var(--primary);">' + fmtNum(f.carbs) + 'g 碳水</div>' +
@@ -3366,6 +3539,11 @@
         }
         html += '<div class="label-note" style="margin-top:4px;">GI 燈號無法從營養標示得知，請自行選擇。' + ($id("ef-name") && !$id("ef-name").value.trim() ? "記得填寫餐點名稱。" : "") + '</div>';
         setHtml("ef-label-result", html);
+        var dupsNow = renderFoodDupBox(false);
+        if (dupsNow.some(function (d) { return d.score >= 2; })) {
+          html += '<div class="label-note" style="color:#92400e;font-weight:700;">⚠️ 這份標示的數值和已存的餐點相同，請看下方提醒。</div>';
+          setHtml("ef-label-result", html);
+        }
       }
 
       // ---- v2.1.8：點「🏷️ 掃標示」時自動讀取剪貼簿 ----
@@ -3409,6 +3587,392 @@
         });
       }
 
+      // ---- v2.1.9：新增餐點時比對已有的內建與自訂餐點，提醒「可能已經存過了」 ----
+      var dupCtx = { confirmSig: "", timer: null };
+
+      // ---- v2.2.0：比對靈敏度（只存在這台裝置） ----
+      var DUP_CFG_KEY = "steady_sugar_dup_cfg_v1";
+      var DUP_IGNORE_KEY = "steady_sugar_dup_ignore_v1";
+      var DUP_PRESETS = {
+        strict: { carbAbs: 0.2, kcalAbs: 2, relPct: 1 },
+        standard: { carbAbs: 0.5, kcalAbs: 5, relPct: 3 },
+        loose: { carbAbs: 2, kcalAbs: 20, relPct: 10 }
+      };
+      var DUP_MIN_KCAL = 20;
+      function clampNum(v, lo, hi, dflt) { v = parseFloat(v); if (!Number.isFinite(v)) return dflt; return Math.min(hi, Math.max(lo, v)); }
+      function getPrefs() {
+        if (!state.prefs || typeof state.prefs !== "object") state.prefs = { dupCfg: null, dupIgnore: {}, staleKeep: {} };
+        if (!state.prefs.dupIgnore) state.prefs.dupIgnore = {};
+        if (!state.prefs.staleKeep) state.prefs.staleKeep = {};
+        return state.prefs;
+      }
+      function prefsChanged() { saveState(); markDirty(); }
+      function loadDupCfg() {
+        var c = (typeof state !== "undefined" && state) ? getPrefs().dupCfg : null;
+        c = c && typeof c === "object" ? c : {};
+        var preset = (DUP_PRESETS[c.preset] || c.preset === "custom") ? c.preset : "standard";
+        var base = preset === "custom" ? c : DUP_PRESETS[preset];
+        var std = DUP_PRESETS.standard;
+        return {
+          preset: preset,
+          carbAbs: clampNum(base.carbAbs, 0, 20, std.carbAbs),
+          kcalAbs: clampNum(base.kcalAbs, 0, 200, std.kcalAbs),
+          relPct: clampNum(base.relPct, 0, 30, std.relPct),
+          similarName: !!c.similarName
+        };
+      }
+      function saveDupCfg(c) {
+        getPrefs().dupCfg = {
+          preset: c.preset, carbAbs: c.carbAbs != null ? c.carbAbs : DUP_PRESETS.standard.carbAbs,
+          kcalAbs: c.kcalAbs != null ? c.kcalAbs : DUP_PRESETS.standard.kcalAbs, relPct: c.relPct != null ? c.relPct : DUP_PRESETS.standard.relPct,
+          similarName: !!c.similarName, updatedAt: Date.now()
+        };
+        prefsChanged();
+      }
+      var dupCfg = { preset: "standard", carbAbs: 0.5, kcalAbs: 5, relPct: 3, similarName: false };
+      function dupCfgDesc(c) {
+        return "碳水相差 " + fmtNum(c.carbAbs) + "g 以內、熱量相差 " + fmtNum(c.kcalAbs) + " kcal 以內（數值較大時改用 " + fmtNum(c.relPct) + "% 以內）視為「營養數值相同」；熱量低於 " + DUP_MIN_KCAL + " kcal 的餐點不用數值比對。";
+      }
+
+      function loadDupIgnore() {
+        var m = getPrefs().dupIgnore;
+        return Object.keys(m).filter(function (k) { return m[k] && m[k].ignored; });
+      }
+      function dupPairKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+
+      // 兩筆餐點（或新輸入的候選）是否疑似重複：score 4 名稱相同、3 名稱相近且營養相同、2 營養數值相同、1 名稱相近
+      function foodPairDup(a, b, pre) {
+        var nmA = pre && pre.a ? pre.a.nm : normFoodName(a.name), nmB = pre && pre.b ? pre.b.nm : normFoodName(b.name);
+        var coA = pre && pre.a ? pre.a.co : coreFoodName(a.name), coB = pre && pre.b ? pre.b.co : coreFoodName(b.name);
+        var nameSame = !!nmA && nmA === nmB;
+        var coreSame = !!coA && coA.length >= 2 && coA === coB;
+        var shorter = coA.length <= coB.length ? coA : coB, longer = coA.length <= coB.length ? coB : coA;
+        var coreContains = !!coA && !!coB && shorter.length >= 3 && longer.indexOf(shorter) !== -1;
+        var hasNut = [a.carbs, a.kcal, b.carbs, b.kcal].every(function (v) { return v !== "" && v != null && Number.isFinite(Number(v)); });
+        var rel = dupCfg.relPct / 100;
+        var nutSame = hasNut && Number(a.kcal) >= DUP_MIN_KCAL && Number(b.kcal) >= DUP_MIN_KCAL &&
+          nearVal(a.carbs, b.carbs, dupCfg.carbAbs, rel) && nearVal(a.kcal, b.kcal, dupCfg.kcalAbs, rel) &&
+          (a.prot === "" || a.prot == null || b.prot === "" || b.prot == null || nearVal(a.prot, b.prot, Math.max(0.5, dupCfg.carbAbs), rel + 0.02));
+        if (nameSame) return { score: 4, reason: nutSame ? "名稱與營養數值都相同" : "名稱相同" };
+        if ((coreSame || coreContains) && nutSame) return { score: 3, reason: "名稱相近、營養數值相同" };
+        if (nutSame) return { score: 2, reason: "營養數值相同" };
+        if (coreSame || coreContains) return { score: 1, reason: "名稱相近" };
+        return { score: 0, reason: "" };
+      }
+      function foodAsCand(f) { return { name: f.name, carbs: f.carbs, kcal: f.calories, prot: f.protein }; }
+
+      // 把整份清單中疑似重複的餐點分組（不含已標記「不是重複」的組合）
+      function findDuplicateGroups(includeSimilarName) {
+        var foods = getMergedFoods();
+        var pre = foods.map(function (f) { return { nm: normFoodName(f.name), co: coreFoodName(f.name) }; });
+        var ignore = {}; loadDupIgnore().forEach(function (k) { ignore[k] = true; });
+        var parent = foods.map(function (_, i) { return i; });
+        function find(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+        var reasons = {};
+        var minScore = includeSimilarName ? 1 : 2;
+        for (var i = 0; i < foods.length; i++) {
+          for (var j = i + 1; j < foods.length; j++) {
+            if (ignore[dupPairKey(foods[i].id, foods[j].id)]) continue;
+            var r = foodPairDup(foodAsCand(foods[i]), foodAsCand(foods[j]), { a: pre[i], b: pre[j] });
+            if (r.score >= minScore) {
+              parent[find(i)] = find(j);
+              [i, j].forEach(function (k) { if (!reasons[k] || reasons[k].score < r.score) reasons[k] = { score: r.score, reason: r.reason }; });
+            }
+          }
+        }
+        var byRoot = {};
+        foods.forEach(function (f, i) { if (!reasons[i]) return; var r = find(i); (byRoot[r] = byRoot[r] || []).push({ food: f, score: reasons[i].score, reason: reasons[i].reason }); });
+        return Object.keys(byRoot).map(function (k) { return byRoot[k]; }).filter(function (g) { return g.length >= 2; })
+          .sort(function (a, b) {
+            var sa = Math.max.apply(null, a.map(function (x) { return x.score; })), sb = Math.max.apply(null, b.map(function (x) { return x.score; }));
+            return sb - sa;
+          });
+      }
+
+      // 每個餐點名稱在飲食紀錄中出現的次數與最近一次日期（紀錄只存名稱副本，依名稱計算）
+      function countFoodUsage() {
+        var cnt = {};
+        Object.keys(state.dailyLogs || {}).forEach(function (d) {
+          var day = state.dailyLogs[d]; if (!day || !day.meals) return;
+          Object.keys(day.meals).forEach(function (m) {
+            ((day.meals[m] && day.meals[m].items) || []).forEach(function (it) {
+              if (!it || it.deletedAt) return;
+              var k = normFoodName(it.name);
+              var u = cnt[k] || (cnt[k] = { count: 0, last: "" });
+              u.count++;
+              if (d > u.last) u.last = d;
+            });
+          });
+        });
+        return cnt;
+      }
+      function usageOf(usage, name) { return usage[normFoodName(name)] || { count: 0, last: "" }; }
+
+      function normFoodName(s) {
+        return String(s || "").toLowerCase()
+          .replace(/[\uFF01-\uFF5E]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+          .replace(/[\s\u3000()（）\[\]【】「」『』〔〕<>《》、，,。.・·~～\-—_\/+:;!?'"“”‘’|*#&@]/g, "");
+      }
+      function coreFoodName(s) {
+        return normFoodName(String(s || "").replace(/[（(【\[〔][^）)】\]〕]*[）)】\]〕]/g, ""));
+      }
+      function nearVal(a, b, absTol, relTol) {
+        a = Number(a); b = Number(b);
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+        return Math.abs(a - b) <= Math.max(absTol, Math.max(Math.abs(a), Math.abs(b)) * relTol);
+      }
+
+      // 回傳最多 3 筆可能重複的餐點（依 v2.2.0 的靈敏度設定）
+      function findFoodDuplicates(cand, excludeId) {
+        var out = [];
+        var preA = { nm: normFoodName(cand.name), co: coreFoodName(cand.name) };
+        getMergedFoods().forEach(function (f) {
+          if (!f || f.id === excludeId) return;
+          var r = foodPairDup(cand, foodAsCand(f), { a: preA });
+          if (r.score) out.push({ food: f, score: r.score, reason: r.reason });
+        });
+        out.sort(function (a, b) { return b.score - a.score; });
+        return out.slice(0, 3);
+      }
+
+      function currentFoodCandidate() {
+        return {
+          name: $id("ef-name") ? $id("ef-name").value.trim() : "",
+          carbs: $id("ef-carbs") ? $id("ef-carbs").value : "",
+          kcal: $id("ef-kcal") ? $id("ef-kcal").value : "",
+          prot: $id("ef-prot") ? $id("ef-prot").value : ""
+        };
+      }
+      function foodDupSig(c) {
+        return [normFoodName(c.name), Number(c.carbs) || 0, Math.round(Number(c.kcal) || 0), Number(c.prot) || 0].join("|");
+      }
+
+      function renderFoodDupBox(blocking) {
+        var box = $id("ef-dup-box"); if (!box) return [];
+        if ($id("ef-id") && $id("ef-id").value) { box.innerHTML = ""; return []; } // 編輯既有餐點時不提醒
+        var dups = findFoodDuplicates(currentFoodCandidate(), null);
+        if (!dups.length) { box.innerHTML = ""; return dups; }
+        var strong = dups.some(function (d) { return d.score >= 2; });
+        var html = '<div class="repo-alert ' + (strong ? "warn" : "info") + '" style="margin:0 0 10px;">' +
+          (strong ? "⚠️ <strong>這個餐點可能已經存過了</strong>" : "💡 <strong>已有名稱相近的餐點</strong>");
+        dups.forEach(function (d) {
+          var f = d.food;
+          html += '<div class="dup-item"><div class="dup-info"><div class="dup-name">' + escHtml(f.name) + '</div>' +
+            '<div class="dup-meta"><span class="dup-tag">' + (f.isBuiltin ? "內建" : "自訂") + '</span><span class="dup-tag">' + escHtml(d.reason) + '</span>' +
+            '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g</div></div>' +
+            '<button type="button" class="btn btn-sm btn-soft" data-action="dup-add-existing" data-food-id="' + escHtml(f.id) + '">➕ 加入' + escHtml(MEAL_LABELS[activeMeal] || "本餐") + '</button></div>';
+        });
+        html += '<div style="margin-top:6px;">' + (blocking
+          ? "如果確定是<strong>不同的餐點</strong>，請再按一次「儲存」另存一筆；要吃的是同一個，請直接按「➕ 加入」。"
+          : (strong ? "要吃的是同一個餐點，直接按「➕ 加入」就好，不必再存一筆。" : "若是同一個餐點，可直接按「➕ 加入」。")) + '</div></div>';
+        box.innerHTML = html;
+        return dups;
+      }
+
+      function scheduleFoodDupCheck() {
+        if (dupCtx.timer) clearTimeout(dupCtx.timer);
+        dupCtx.timer = setTimeout(function () { dupCtx.timer = null; renderFoodDupBox(false); }, 350);
+      }
+
+      // ---- v2.2.0：整理重複餐點視窗 ----
+      var dupmKeep = {}; // 每組選擇保留的餐點：groupKey → foodId
+
+      function dupGroupKey(g) { return g.map(function (x) { return x.food.id; }).sort().join(","); }
+
+      function renderDupBar() {
+        var bar = $id("dupm-bar"); if (!bar) return;
+        var n = findDuplicateGroups(dupCfg.similarName).length;
+        var s = findStaleFoods().length;
+        bar.classList.toggle("has", n > 0 || s > 0);
+        var parts = [];
+        if (n > 0) parts.push(n + " 組疑似重複");
+        if (s > 0) parts.push(s + " 項超過 " + staleMonths() + " 個月沒吃");
+        setText("dupm-bar-text", parts.length ? "🧹 " + parts.join("・") : "餐點清單很整齊，沒有需要整理的");
+      }
+
+      // ---- v2.2.1：久未使用的自訂餐點（設定只存在這台裝置） ----
+      var STALE_CFG_KEY = "steady_sugar_stale_cfg_v1";
+      var STALE_KEEP_KEY = "steady_sugar_stale_keep_v1";
+      var staleChecked = {};
+      function staleMonths() {
+        var m = 6;
+        try { var c = JSON.parse(localStorage.getItem(STALE_CFG_KEY) || "null"); if (c && [3, 6, 12].indexOf(Number(c.months)) !== -1) m = Number(c.months); } catch (e) {}
+        return m;
+      }
+      function loadStaleKeep() {
+        var m = getPrefs().staleKeep, out = {};
+        Object.keys(m).forEach(function (id) { if (m[id]) out[id] = Number(m[id].until) || 0; });
+        return out;
+      }
+
+      // v2.2.2：把 v2.2.0／v2.2.1 存在這台裝置的設定搬進同步資料（只做一次）
+      function migrateLocalPrefsToSync() {
+        var moved = false, now = Date.now(), pr = getPrefs();
+        try {
+          var c = JSON.parse(localStorage.getItem(DUP_CFG_KEY) || "null");
+          if (c && typeof c === "object" && DUP_CFG_PRESET_NAMES.indexOf(c.preset) !== -1 && !pr.dupCfg) {
+            var base = c.preset === "custom" ? c : DUP_PRESETS[c.preset];
+            pr.dupCfg = { preset: c.preset, carbAbs: Number(base.carbAbs), kcalAbs: Number(base.kcalAbs), relPct: Number(base.relPct), similarName: !!c.similarName, updatedAt: now };
+            moved = true;
+          }
+          localStorage.removeItem(DUP_CFG_KEY);
+        } catch (e) {}
+        try {
+          var ig = JSON.parse(localStorage.getItem(DUP_IGNORE_KEY) || "[]");
+          if (Array.isArray(ig)) ig.forEach(function (k) {
+            if (typeof k === "string" && k.indexOf("|") !== -1 && !pr.dupIgnore[k]) { pr.dupIgnore[k] = { ignored: true, updatedAt: now }; moved = true; }
+          });
+          localStorage.removeItem(DUP_IGNORE_KEY);
+        } catch (e) {}
+        try {
+          var kp = JSON.parse(localStorage.getItem(STALE_KEEP_KEY) || "{}");
+          if (kp && typeof kp === "object") Object.keys(kp).forEach(function (id) {
+            var until = Number(kp[id]) || 0;
+            if (until > now && !pr.staleKeep[id]) { pr.staleKeep[id] = { until: until, updatedAt: now }; moved = true; }
+          });
+          localStorage.removeItem(STALE_KEEP_KEY);
+        } catch (e) {}
+        return moved;
+      }
+      function foodCreatedAt(f) {
+        var m = /^cf_([0-9a-z]+)_/.exec(String(f.id || ""));
+        var t = m ? parseInt(m[1], 36) : NaN;
+        return Number.isFinite(t) && t > 1262304000000 ? t : (Number(f.updatedAt) || 0);
+      }
+      function dateKeyToTs(d) { var t = Date.parse(d + "T12:00:00"); return Number.isFinite(t) ? t : 0; }
+      // 自訂餐點：最近一次記錄（或建立、編輯）距今超過 N 個月，且沒有被「保留」
+      function findStaleFoods() {
+        var months = staleMonths();
+        var cutoff = Date.now() - months * 30.44 * 86400000;
+        var usage = countFoodUsage();
+        var keep = loadStaleKeep();
+        var now = Date.now();
+        return (state.customFoods || []).filter(function (f) { return f && !f.deletedAt; }).map(function (f) {
+          var u = usageOf(usage, f.name);
+          var lastUsedTs = u.last ? dateKeyToTs(u.last) : 0;
+          var activity = Math.max(lastUsedTs, Number(f.updatedAt) || 0, foodCreatedAt(f));
+          return { food: f, count: u.count, last: u.last, activity: activity };
+        }).filter(function (x) {
+          if (keep[x.food.id] && keep[x.food.id] > now) return false;
+          return x.activity > 0 && x.activity < cutoff;
+        }).sort(function (a, b) { return a.activity - b.activity; });
+      }
+      function fmtYmdSlash(ts) { var d = new Date(ts); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
+      function renderStaleSection() {
+        if ($id("stale-months")) $id("stale-months").value = String(staleMonths());
+        var list = findStaleFoods();
+        if (!list.length) {
+          setHtml("stale-body", '<div class="repo-alert ok">✓ 沒有超過 ' + staleMonths() + ' 個月沒吃的自訂餐點。</div>');
+          return;
+        }
+        var html = '<div class="label-note">這些自訂餐點已經 ' + staleMonths() + ' 個月以上沒有記錄。刪除後<strong>過去的飲食紀錄不受影響</strong>；季節性食物（例如月餅、粽子）可以按「保留」，之後 ' + staleMonths() + ' 個月不再提醒。</div>';
+        list.forEach(function (x) {
+          var f = x.food, id = f.id;
+          if (staleChecked[id] === undefined) staleChecked[id] = true;
+          html += '<label class="stale-item"><input type="checkbox" data-stale-id="' + escHtml(id) + '"' + (staleChecked[id] ? " checked" : "") + ' />' +
+            '<span class="stale-info"><span class="stale-name">' + escHtml(f.name) + '</span><br><span class="stale-meta">碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜' +
+            (x.count ? '最近記錄 ' + escHtml(x.last.replace(/-/g, "/").replace(/\/0/g, "/")) + '（共 ' + x.count + ' 次）' : '從未記錄（建立於 ' + fmtYmdSlash(foodCreatedAt(f)) + '）') +
+            '</span></span></label>';
+        });
+        var nSel = list.filter(function (x) { return staleChecked[x.food.id]; }).length;
+        html += '<div class="dupm-actions">' +
+          '<button type="button" class="btn btn-sm btn-danger" data-action="stale-delete"' + (nSel ? "" : " disabled") + '>🗑️ 刪除勾選的（' + nSel + '）</button>' +
+          '<button type="button" class="btn btn-sm btn-soft" data-action="stale-keep"' + (nSel ? "" : " disabled") + '>保留勾選的</button>' +
+          '</div>';
+        setHtml("stale-body", html);
+      }
+
+      function renderDupSettings() {
+        if ($id("dup-preset")) $id("dup-preset").value = dupCfg.preset;
+        if ($id("dup-custom-box")) $id("dup-custom-box").style.display = dupCfg.preset === "custom" ? "grid" : "none";
+        if ($id("dup-carb-abs")) $id("dup-carb-abs").value = dupCfg.carbAbs;
+        if ($id("dup-kcal-abs")) $id("dup-kcal-abs").value = dupCfg.kcalAbs;
+        if ($id("dup-rel-pct")) $id("dup-rel-pct").value = dupCfg.relPct;
+        if ($id("dup-similar-name")) $id("dup-similar-name").checked = dupCfg.similarName;
+        var names = { strict: "嚴格", standard: "標準", loose: "寬鬆", custom: "自訂" };
+        setText("dupm-settings-summary", "⚙️ 比對靈敏度：" + names[dupCfg.preset] + (dupCfg.similarName ? "＋名稱相近" : ""));
+        setText("dup-cfg-desc", dupCfgDesc(dupCfg));
+      }
+
+      function renderDupFoodsModal() {
+        renderDupSettings();
+        var groups = findDuplicateGroups(dupCfg.similarName);
+        var usage = countFoodUsage();
+        var nIgnored = loadDupIgnore().length;
+        var ignoreFoot = nIgnored ? '<div class="label-note" style="margin-top:6px;">已標記「不是重複」的組合：' + nIgnored + ' 對　<button type="button" class="btn btn-xs btn-soft" data-action="dupm-reset-ignore">重新檢查全部</button></div>' : "";
+        if (!groups.length) {
+          setHtml("dupm-body", '<div class="repo-alert ok">✓ 目前沒有疑似重複的餐點。' +
+            (dupCfg.preset !== "loose" ? "（想抓得更寬鬆，可調整上方「比對靈敏度」）" : "") + '</div>' + ignoreFoot);
+          return;
+        }
+        var html = '<div class="label-note" style="margin-bottom:8px;">共 ' + groups.length + ' 組。每組選一筆<strong>保留</strong>，按「合併」會移除同組其他筆。<strong>過去的飲食紀錄不受影響</strong>（紀錄裡存的是當時的數值）。</div>';
+        groups.forEach(function (g, gi) {
+          var gk = dupGroupKey(g);
+          var ids = g.map(function (x) { return x.food.id; });
+          var keep = dupmKeep[gk];
+          if (ids.indexOf(keep) === -1) {
+            // 預設保留：記錄次數最多 → 內建 → 最近更新
+            var best = g.slice().sort(function (a, b) {
+              var ua = usageOf(usage, a.food.name).count, ub = usageOf(usage, b.food.name).count;
+              if (ub !== ua) return ub - ua;
+              if (!!b.food.isBuiltin !== !!a.food.isBuiltin) return b.food.isBuiltin ? 1 : -1;
+              return (b.food.updatedAt || 0) - (a.food.updatedAt || 0);
+            })[0];
+            keep = dupmKeep[gk] = best.food.id;
+          }
+          var top = g.reduce(function (m, x) { return x.score > m.score ? x : m; }, g[0]);
+          html += '<div class="dupm-group"><div class="dupm-group-head">第 ' + (gi + 1) + ' 組・' + escHtml(top.reason) + '</div>';
+          g.forEach(function (x) {
+            var f = x.food, used = usageOf(usage, f.name).count;
+            html += '<label class="dupm-item' + (f.id === keep ? " keep" : "") + '">' +
+              '<input type="radio" name="dupm-keep-' + gi + '" data-dup-group="' + escHtml(gk) + '" value="' + escHtml(f.id) + '"' + (f.id === keep ? " checked" : "") + ' />' +
+              '<span class="dupm-info"><span class="dupm-name">' + escHtml(f.name) + '</span><br><span class="dupm-meta">' +
+              '<span class="dup-tag">' + (f.isBuiltin ? "內建" : "自訂") + '</span>' +
+              '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g' +
+              (used ? '｜已記錄 ' + used + ' 次' : '') + (f.id === keep ? '｜<strong style="color:#047857;">保留</strong>' : '') + '</span></span>' +
+              '<button type="button" class="btn btn-xs btn-soft" data-action="dupm-edit" data-food-id="' + escHtml(f.id) + '">✎</button>' +
+              '</label>';
+          });
+          html += '<div class="dupm-actions">' +
+            '<button type="button" class="btn btn-sm btn-primary" data-action="dupm-merge" data-dup-group="' + escHtml(gk) + '">🔗 合併（保留勾選的）</button>' +
+            '<button type="button" class="btn btn-sm btn-soft" data-action="dupm-ignore" data-dup-group="' + escHtml(gk) + '">不是重複</button>' +
+            '</div></div>';
+        });
+        html += ignoreFoot;
+        setHtml("dupm-body", html);
+      }
+
+      function openDupFoodsModal() {
+        dupmKeep = {};
+        dupCfg = loadDupCfg();
+        if ($id("dupm-settings")) $id("dupm-settings").open = false;
+        staleChecked = {};
+        renderDupFoodsModal();
+        renderStaleSection();
+        openModal("modal-dup-foods");
+      }
+
+      function updateDupCfgFromUI(changedPreset) {
+        var preset = $id("dup-preset") ? $id("dup-preset").value : "standard";
+        var c;
+        if (preset === "custom") {
+          var base = changedPreset ? dupCfg : null;
+          c = {
+            preset: "custom",
+            carbAbs: clampNum(base ? base.carbAbs : $id("dup-carb-abs").value, 0, 20, dupCfg.carbAbs),
+            kcalAbs: clampNum(base ? base.kcalAbs : $id("dup-kcal-abs").value, 0, 200, dupCfg.kcalAbs),
+            relPct: clampNum(base ? base.relPct : $id("dup-rel-pct").value, 0, 30, dupCfg.relPct)
+          };
+        } else {
+          c = Object.assign({ preset: preset }, DUP_PRESETS[preset] || DUP_PRESETS.standard);
+        }
+        c.similarName = $id("dup-similar-name") ? !!$id("dup-similar-name").checked : false;
+        saveDupCfg(c);
+        dupCfg = loadDupCfg();
+        renderDupFoodsModal();
+        renderDupBar();
+      }
+
       async function pasteNutritionLabel() {
         var ta = $id("ef-label-text"); if (!ta) return;
         try {
@@ -3426,6 +3990,8 @@
       function openEditFoodModal(foodId, opts) {
         var f = foodId ? getMergedFoods().find(function (x) { return x.id === foodId; }) : null;
         resetLabelBox(!!(opts && opts.label));
+        dupCtx.confirmSig = ""; if (dupCtx.timer) { clearTimeout(dupCtx.timer); dupCtx.timer = null; }
+        setHtml("ef-dup-box", "");
         setText("ef-title", f ? "編輯餐點資料" : "新增自訂餐點");
         if ($id("ef-id")) $id("ef-id").value = f ? f.id : "";
         if ($id("ef-name")) $id("ef-name").value = f ? f.name : "";
@@ -4399,6 +4965,83 @@
             return;
           }
           if (act === "paste-nutrition-label") { pasteNutritionLabel(); return; }
+          if (act === "open-dup-foods") { openDupFoodsModal(); return; }
+          if (act === "food-sort") {
+            try { localStorage.setItem(FOOD_SORT_KEY, el.dataset.sort === "default" ? "default" : "freq"); } catch (err) {}
+            renderFoodDbList(); return;
+          }
+          if (act === "stale-keep" || act === "stale-delete") {
+            var stIds = findStaleFoods().map(function (x) { return x.food.id; }).filter(function (id) { return staleChecked[id]; });
+            if (!stIds.length) return;
+            if (act === "stale-keep") {
+              var kpm = getPrefs().staleKeep, tKeep = Date.now(), until = tKeep + staleMonths() * 30.44 * 86400000;
+              stIds.forEach(function (id) { kpm[id] = { until: until, updatedAt: tKeep }; });
+              prefsChanged();
+              renderStaleSection(); renderDupBar();
+              showToast("已保留 " + stIds.length + " 項，" + staleMonths() + " 個月內不再提醒"); return;
+            }
+            var stNames = stIds.map(function (id) { var c = state.customFoods.find(function (x) { return x.id === id; }); return c ? c.name : id; });
+            askConfirm("刪除久未使用的自訂餐點", "確定刪除以下 " + stIds.length + " 項嗎？<br>" + stNames.map(function (n) { return "• " + escHtml(n); }).join("<br>") +
+              "<br><br>過去已記錄的飲食明細不受影響。", "確定刪除", async function () {
+                var tDel = Date.now();
+                stIds.forEach(function (id) {
+                  var c = state.customFoods.find(function (x) { return x.id === id; });
+                  if (c) { c.deletedAt = tDel; c.updatedAt = tDel; }
+                });
+                await saveState(); renderAll(); markDirty();
+                showToast("✓ 已刪除 " + stIds.length + " 項久未使用的自訂餐點");
+              }, true);
+            return;
+          }
+          if (act === "dupm-edit") { e.preventDefault(); openEditFoodModal(el.dataset.foodId); return; }
+          if (act === "dupm-reset-ignore") {
+            var igm = getPrefs().dupIgnore, tReset = Date.now();
+            Object.keys(igm).forEach(function (k) { if (igm[k] && igm[k].ignored) igm[k] = { ignored: false, updatedAt: tReset }; });
+            prefsChanged();
+            renderDupFoodsModal(); renderDupBar(); showToast("已清除「不是重複」標記，重新檢查全部餐點"); return;
+          }
+          if (act === "dupm-ignore") {
+            var igIds = String(el.dataset.dupGroup || "").split(",").filter(Boolean);
+            var igMap = getPrefs().dupIgnore, tIg = Date.now();
+            for (var a1 = 0; a1 < igIds.length; a1++) for (var b1 = a1 + 1; b1 < igIds.length; b1++) {
+              igMap[dupPairKey(igIds[a1], igIds[b1])] = { ignored: true, updatedAt: tIg };
+            }
+            prefsChanged();
+            renderDupFoodsModal(); renderDupBar(); showToast("已標記為不是重複，之後不再列出這組"); return;
+          }
+          if (act === "dupm-merge") {
+            var gKey = String(el.dataset.dupGroup || "");
+            var gIds = gKey.split(",").filter(Boolean);
+            var keepId = dupmKeep[gKey];
+            var merged = getMergedFoods();
+            var keepFood = merged.find(function (x) { return x.id === keepId; });
+            var removeFoods = merged.filter(function (x) { return gIds.indexOf(x.id) !== -1 && x.id !== keepId; });
+            if (!keepFood || !removeFoods.length) return;
+            askConfirm("合併重複餐點",
+              "保留「<strong>" + escHtml(keepFood.name) + "</strong>」，移除：<br>" +
+              removeFoods.map(function (x) { return "• " + escHtml(x.name) + "（" + (x.isBuiltin ? "內建" : "自訂") + "）"; }).join("<br>") +
+              "<br><br>過去已記錄的飲食明細不受影響；移除的內建餐點之後可從「還原已刪除內建餐點」找回。",
+              "確定合併", async function () {
+                var nowM = Date.now();
+                removeFoods.forEach(function (x) {
+                  if (x.isBuiltin) state.deletedBuiltinFoods[x.id] = { deleted: true, updatedAt: nowM };
+                  else {
+                    var cfm = state.customFoods.find(function (c) { return c.id === x.id; });
+                    if (cfm) { cfm.deletedAt = nowM; cfm.updatedAt = nowM; }
+                  }
+                });
+                delete dupmKeep[gKey];
+                await saveState(); renderAll(); markDirty();
+                showToast("✓ 已合併，保留「" + keepFood.name + "」");
+              }, true);
+            return;
+          }
+          if (act === "dup-add-existing") {
+            var dupId = el.dataset.foodId;
+            closeModal("modal-edit-food");
+            openAddFoodModal(dupId);
+            return;
+          }
           if (act === "parse-nutrition-label") { runLabelParse(false); return; }
           if (act === "clear-nutrition-label") {
             var keepOpen = true; resetLabelBox(keepOpen);
@@ -4716,6 +5359,9 @@
           if (t.id === "food-search") renderFoodDbList();
           else if (t.id === "restore-search") renderRestoreFoodsList();
           else if (t.id === "af-mult") updateAddFoodPreview();
+          else if (t.id === "ef-name" || t.id === "ef-carbs" || t.id === "ef-kcal" || t.id === "ef-prot") {
+            scheduleFoodDupCheck();
+          }
           else if (t.id === "ef-label-text") {
             if (labelCtx.timer) clearTimeout(labelCtx.timer);
             labelCtx.timer = setTimeout(function () { labelCtx.timer = null; runLabelParse(true); }, 450);
@@ -4734,6 +5380,14 @@
           var t = e.target; if (!t) return;
           if (t.classList && t.classList.contains("js-active-date")) { if (isValidDate(t.value)) setActiveDate(t.value); return; }
           if (t.name === "ef-label-basis") { labelCtx.basis = t.value; applyLabelToForm(); return; }
+          if (t.dataset && t.dataset.dupGroup && t.type === "radio") { dupmKeep[t.dataset.dupGroup] = t.value; renderDupFoodsModal(); return; }
+          if (t.id === "dup-preset") { updateDupCfgFromUI(true); return; }
+          if (t.dataset && t.dataset.staleId) { staleChecked[t.dataset.staleId] = !!t.checked; renderStaleSection(); return; }
+          if (t.id === "stale-months") {
+            try { localStorage.setItem(STALE_CFG_KEY, JSON.stringify({ months: Number(t.value) })); } catch (err) {}
+            staleChecked = {}; renderStaleSection(); renderDupBar(); return;
+          }
+          if (t.id === "dup-carb-abs" || t.id === "dup-kcal-abs" || t.id === "dup-rel-pct" || t.id === "dup-similar-name") { updateDupCfgFromUI(false); return; }
           if (t.id === "ef-label-fiber") { labelCtx.deductFiber = !!t.checked; applyLabelToForm(); return; }
           if (t.id === "el-date" && isValidDate(t.value)) { setText("el-date-display", formatDateZh(t.value)); return; }
           if (t.id === "ee-date" && isValidDate(t.value)) { setText("ee-date-display", formatDateZh(t.value)); return; }
@@ -4773,7 +5427,6 @@
           if (f.id === "edit-food-form") {
             var fid = $id("ef-id").value;
             var lblTxt = $id("ef-label-text") ? $id("ef-label-text").value.trim() : "";
-            if (lblTxt && labelCtx.parsed && labelCtx.parsed.ok) labelLastSavedText = lblTxt;
             var obj = {
               name: $id("ef-name").value.trim(),
               carbs: Math.max(0, parseFloat($id("ef-carbs").value) || 0),
@@ -4784,6 +5437,18 @@
               updatedAt: now
             };
             if (!obj.name) return;
+            if (!fid) {
+              var candNow = { name: obj.name, carbs: obj.carbs, kcal: obj.calories, prot: obj.protein };
+              var strongDups = findFoodDuplicates(candNow, null).filter(function (d) { return d.score >= 2; });
+              var sigNow = foodDupSig(candNow);
+              if (strongDups.length && dupCtx.confirmSig !== sigNow) {
+                dupCtx.confirmSig = sigNow;
+                renderFoodDupBox(true);
+                var dbx = $id("ef-dup-box"); if (dbx && dbx.scrollIntoView) dbx.scrollIntoView({ block: "center", behavior: "smooth" });
+                showToast("⚠️ 這個餐點可能已經存過了；確定要另存請再按一次「儲存」");
+                return;
+              }
+            }
             var isBuiltin = BUILTIN_FOODS.some(function (b) { return b.id === fid; });
             if (fid && isBuiltin) {
               state.foodOverrides[fid] = obj;
@@ -4793,6 +5458,7 @@
             } else {
               state.customFoods.unshift(Object.assign({ id: uid("cf") }, obj));
             }
+            if (lblTxt && labelCtx.parsed && labelCtx.parsed.ok) labelLastSavedText = lblTxt;
             closeModal("modal-edit-food");
             await saveState(); renderAll(); markDirty(); showToast("✓ 已儲存餐點資料"); return;
           }
@@ -4982,6 +5648,7 @@
         loadRepoStats();
         bindEvents(); // 同步優先綁定事件，再載入資料庫
         await loadAndRecoverState();
+        if (migrateLocalPrefsToSync()) { await saveState(); markDirty(); }
         renderAll();
         if (isGhConfigured() && ghCfg.autoSync !== false && navigator.onLine) {
           lastPullAttemptAt = Date.now();
