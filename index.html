@@ -993,24 +993,9 @@
       padding: 2px 6px; margin: -4px 0 8px; cursor: pointer; text-align: left;
     }
 
-    /* v2.4.0：餐別切換、快速記錄 */
+    /* v2.4.0：餐別切換 */
     .meal-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(60px * var(--fs)), 1fr)); gap: 6px; margin-bottom: 10px; }
     .meal-tabs .pill { padding: 6px 4px; white-space: nowrap; }
-    .quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc(138px * var(--fs)), calc(33.3% - 6px))), 1fr)); gap: 8px; margin-bottom: 8px; }
-    @media (max-width: 767px) { .quick-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc(125px * var(--fs)), calc(50% - 4px))), 1fr)); } }
-    .quick-btn {
-      min-height: 64px; border: 1.5px solid var(--teal-border); background: var(--primary-bg); color: var(--text); border-radius: 12px;
-      padding: 8px 10px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; touch-action: manipulation;
-    }
-    .quick-btn:active { transform: scale(0.98); }
-    .quick-name { font-size: var(--t13_5); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-    .quick-meta { font-size: var(--t12); color: var(--text-soft); font-weight: 600; }
-    .quick-empty { grid-column: 1 / -1; font-size: var(--t12_5); color: var(--muted); padding: 6px 2px; }
-    .quick-status:not(:empty) {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 8px 10px;
-      border: 1px solid var(--green-border); background: var(--green-bg); color: var(--green-text); border-radius: 10px; font-size: var(--t13); font-weight: 700;
-    }
-    .quick-status .btn { flex-shrink: 0; }
     .food-tools { margin-top: 10px; }
 
     /* v2.4.0：設定頁分組收合 */
@@ -1030,6 +1015,18 @@
     html[data-fs="xl"] .fold-head::after, html[data-fs="xxl"] .fold-head::after { grid-row: 1 / span 2; grid-column: 2; }
     @media (max-width: 767px) { .settings-side { margin-bottom: 16px; } }
     @media (min-width: 768px) { .settings-side { order: 2; } }
+
+    /* v2.5.0：飲食、運動、檢驗的可折疊區塊（標示「收合／展開」文字，並記住狀態） */
+    .fold.fold-main { margin-bottom: 12px !important; }
+    .fold-main > summary .fold-head::after { content: "展開 ▾"; font-size: var(--t13); font-weight: 800; white-space: nowrap; }
+    .fold-main[open] > summary .fold-head::after { content: "收合 ▴"; }
+    .fold-tools { margin-bottom: 10px; }
+    .dupm-bar .btn { white-space: nowrap; flex-shrink: 0; }
+    .fold-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin-bottom: 10px; }
+    @media (min-width: 768px) {
+      .col-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .view.active.ipad-grid .fold.fold-main { margin-bottom: 0 !important; }
+    }
 
     /* v2.3.0：顯示設定 */
     .display-btn {
@@ -1083,7 +1080,7 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.4.0</span>
+      <span id="header-ver" class="ver-pill">v2.5.0</span>
     </div>
   </header>
 
@@ -1125,19 +1122,6 @@
         </button>
         <div id="clinical-alert" class="alert-card span-full" style="display:none;"></div>
 
-
-        <div class="card span-full" id="card-quick">
-          <div class="card-title"><span>⚡ 快速記錄<span class="js-meal-label" data-pre="："></span></span><span id="quick-date" class="meta"></span></div>
-          <div class="meal-tabs" role="group" aria-label="選擇餐別">
-            <button type="button" class="pill" data-action="select-meal" data-meal="breakfast">🌅 早餐</button>
-            <button type="button" class="pill" data-action="select-meal" data-meal="lunch">☀️ 午餐</button>
-            <button type="button" class="pill" data-action="select-meal" data-meal="dinner">🌙 晚餐</button>
-            <button type="button" class="pill" data-action="select-meal" data-meal="snack">🍎 點心</button>
-          </div>
-          <div id="quick-list" class="quick-grid"></div>
-          <div id="quick-status" class="quick-status" aria-live="polite"></div>
-          <button type="button" class="btn btn-soft btn-block" data-action="quick-more">🔍 找其他餐點</button>
-        </div>
 
         <div class="card">
           <div class="card-title">
@@ -1212,13 +1196,12 @@
 
       <!-- ==================== TAB 2: 飲食與碳水 ==================== -->
       <section id="view-diet" class="view ipad-grid">
-        <div class="card">
-          <div class="card-title">
-            <span>➕ 加入餐點<span class="js-meal-label" data-pre="："></span></span>
-            <span style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food-label">🏷️ 掃標示</button>
-              <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food">＋ 自訂餐點</button>
-            </span>
+        <details class="card fold fold-main" id="card-food" open>
+          <summary><span class="fold-head"><span class="fold-title">➕ 加入餐點<span class="js-meal-label" data-pre="："></span></span><span class="fold-status" id="fs-food"></span></span></summary>
+          <div class="fold-body">
+          <div class="btn-grid-2 fold-tools">
+            <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food-label">🏷️ 掃標示</button>
+            <button type="button" class="btn btn-sm btn-soft" data-action="open-new-food">＋ 自訂餐點</button>
           </div>
           <div class="meal-tabs" id="meal-tabs" role="group" aria-label="選擇餐別">
             <button type="button" class="pill" data-action="select-meal" data-meal="breakfast">🌅 早餐</button>
@@ -1252,7 +1235,8 @@
             <button type="button" class="btn btn-xs btn-soft" data-action="open-restore-foods">↺ 還原已刪除內建餐點</button>
           </div>
           </div>
-        </div>
+          </div>
+        </details>
 
         <div class="card">
           <div class="card-title"><span>🥗 <span class="js-meal-label"></span> 211 餐盤與進食順序打卡</span><span id="diet-date-badge" class="meta"></span></div>
@@ -1299,13 +1283,13 @@
 
       <!-- ==================== TAB 3: 運動與歷程 ==================== -->
       <section id="view-exercise" class="view ipad-grid">
-        <div class="card">
-          <div class="card-title">
-            <span>🏃 運動紀錄</span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span id="ex-goal-label" class="meta">目標：150分有氧＋2次肌力/週</span>
-              <button type="button" class="btn btn-xs btn-soft" data-action="open-ex-presets">✎ 自訂快捷</button>
-            </div>
+        <div class="col-stack">
+        <details class="card fold fold-main" id="card-exercise" open>
+          <summary><span class="fold-head"><span class="fold-title">🏃 運動紀錄</span><span class="fold-status" id="fs-exercise"></span></span></summary>
+          <div class="fold-body">
+          <div class="fold-row">
+            <span id="ex-goal-label" class="meta">目標：150分有氧＋2次肌力/週</span>
+            <button type="button" class="btn btn-xs btn-soft" data-action="open-ex-presets">✎ 自訂快捷</button>
           </div>
           <div id="ex-presets-bar" class="pill-row"></div>
 
@@ -1342,10 +1326,13 @@
             <button type="submit" class="btn btn-primary btn-block">＋ 寫入運動紀錄</button>
           </form>
 
-          <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border);">
-            <strong style="font-size: var(--t13_5);display:block;margin-bottom:6px;">所選日期當週運動明細 <span class="meta">（✎ 可修改）</span></strong>
-            <div id="exercise-list"></div>
           </div>
+        </details>
+
+        <div class="card" id="card-ex-week">
+          <div class="card-title"><span>📋 所選日期當週運動明細</span><span id="ex-week-range" class="meta"></span></div>
+          <div id="exercise-list"></div>
+        </div>
         </div>
 
         <div class="card">
@@ -1532,14 +1519,16 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.4.0</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.5.0</strong> • Local-First Offline PWA
           </div>
                     </div>
           </details>
         </div>
 
-        <div class="card">
-          <div class="card-title"><span>🩸 檢驗與體態數值紀錄</span><span class="meta">HbA1c / 血糖 / 體重</span></div>
+        <div class="col-stack">
+        <details class="card fold fold-main" id="card-metrics" open>
+          <summary><span class="fold-head"><span class="fold-title">🩸 檢驗與體態數值紀錄</span><span class="fold-status" id="fs-metrics"></span></span></summary>
+          <div class="fold-body">
           <form id="metric-form">
             <div class="form-grid">
               <div class="form-group">
@@ -1576,7 +1565,6 @@
             </div>
             <button type="submit" class="btn btn-primary btn-block">💾 儲存檢驗與體態紀錄</button>
           </form>
-          <button type="button" class="btn btn-soft btn-block" style="margin-top:8px;" data-action="open-clinic">🖨️ 近 90 天回診控糖摘要（可列印）</button>
 
           <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border);">
             <div style="display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1589,6 +1577,9 @@
             <div id="svg-hm-chart" class="chart-box"></div>
             <div id="hm-list" style="margin-top:10px;"></div>
           </div>
+          </div>
+        </details>
+        <button type="button" class="btn btn-soft btn-block" data-action="open-clinic">🖨️ 近 90 天回診控糖摘要（可列印）</button>
         </div>
 
 
@@ -2016,7 +2007,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.4.0";
+      var APP_VERSION = "v2.5.0";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2165,7 +2156,6 @@
         return "snack";
       }
       var activeMeal = mealByClock();
-      var lastQuickAdd = null;      // 最近一次快速記錄 { date, meal, id }，供「復原」使用
       var lastSeenToday = todayStr();
       var hiddenAt = 0;
       var foodFilter = "all";
@@ -3019,7 +3009,7 @@
         try { renderExercise(); } catch (e) { showErrorBanner("運動渲染：" + e.message); }
         try { renderSettings(); } catch (e) { showErrorBanner("設定渲染：" + e.message); }
         try { renderActiveDateBars(); renderDayDetail(); } catch (e) { showErrorBanner("日期明細渲染：" + e.message); }
-        try { renderRepoUsage(); } catch (e) { showErrorBanner("儲存庫用量渲染：" + e.message); }
+        try { renderRepoUsage(); renderFoldStatus(); } catch (e) { showErrorBanner("儲存庫用量渲染：" + e.message); }
         try {
           dupCfg = loadDupCfg();
           renderDupBar();
@@ -3037,7 +3027,6 @@
 
       function renderDashboard() {
         renderNotice();
-        renderQuickAdd();
         setText("active-date-display", formatDateZh(activeDate));
         if ($id("active-date-input")) $id("active-date-input").value = activeDate;
         setText("dash-date-label", activeDate + (activeDate === todayStr() ? "（今天）" : ""));
@@ -3210,12 +3199,13 @@
         }
       }
 
-      // ---- v2.4.0：餐別切換同步、快速記錄 ----
+      // ---- v2.4.0：餐別切換同步 ----
       function renderMealTabs() {
         document.querySelectorAll('[data-action="select-meal"]').forEach(function (b) {
           var on = b.dataset.meal === activeMeal;
           b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
         });
+        document.querySelectorAll(".js-meal-label").forEach(function (el) { el.textContent = (el.dataset.pre || "") + MEAL_LABELS[activeMeal]; });
       }
       function addFoodToLog(f, m) {
         if (!state.dailyLogs[activeDate]) state.dailyLogs[activeDate] = emptyDayLog(activeDate);
@@ -3228,54 +3218,6 @@
         };
         state.dailyLogs[activeDate].meals[activeMeal].items.push(item);
         return item;
-      }
-      // 常吃餐點：先看「這一餐」記錄過幾次，再看總次數與最近日期；只列清單裡還存在的餐點
-      function quickAddFoods(limit) {
-        var usage = countFoodUsage(), mealCnt = {};
-        Object.keys(state.dailyLogs || {}).forEach(function (d) {
-          var ml = state.dailyLogs[d] && state.dailyLogs[d].meals && state.dailyLogs[d].meals[activeMeal];
-          ((ml && ml.items) || []).forEach(function (it) {
-            if (!it || it.deletedAt) return;
-            var k = normFoodName(it.name); mealCnt[k] = (mealCnt[k] || 0) + 1;
-          });
-        });
-        var seen = {};
-        return getMergedFoods().map(function (f) {
-          var k = normFoodName(f.name), u = usageOf(usage, f.name);
-          return { f: f, k: k, meal: mealCnt[k] || 0, total: u.count, last: u.last };
-        }).filter(function (x) {
-          if (!x.total || seen[x.k]) return false;
-          seen[x.k] = true; return true;
-        }).sort(function (a, b) {
-          return b.meal - a.meal || b.total - a.total || (a.last < b.last ? 1 : (a.last > b.last ? -1 : 0));
-        }).slice(0, limit);
-      }
-      // 點選後按鈕不能移位（避免誤點）：同一天同一餐維持原順序，切換分頁或餐別才重排
-      var quickOrder = { key: "", ids: [] };
-      function stableQuickFoods(limit) {
-        var all = quickAddFoods(Infinity), key = activeDate + "|" + activeMeal, byId = {};
-        all.forEach(function (x) { byId[x.f.id] = x; });
-        var kept = quickOrder.key === key ? quickOrder.ids.filter(function (id) { return byId[id]; }) : [];
-        var ids = kept.concat(all.map(function (x) { return x.f.id; }).filter(function (id) { return kept.indexOf(id) < 0; })).slice(0, limit);
-        quickOrder = { key: key, ids: ids };
-        return ids.map(function (id) { return byId[id]; });
-      }
-      function renderQuickAdd() {
-        renderMealTabs();
-        document.querySelectorAll(".js-meal-label").forEach(function (el) { el.textContent = (el.dataset.pre || "") + MEAL_LABELS[activeMeal]; });
-        if (!$id("quick-list")) return;
-        setText("quick-date", activeDate === todayStr() ? "點一下就記錄 1 份" : "記錄到 " + formatDateShort(activeDate));
-        var list = stableQuickFoods(6), icon = { green: "🟢", yellow: "🟡", red: "🔴" };
-        setHtml("quick-list", list.length ? list.map(function (x) {
-          return '<button type="button" class="quick-btn" data-action="quick-add" data-food-id="' + escHtml(x.f.id) + '">' +
-            '<span class="quick-name">' + icon[normalizeGi(x.f.gi)] + ' ' + escHtml(x.f.name) + '</span>' +
-            '<span class="quick-meta">' + fmtNum(x.f.carbs) + 'g 碳水・' + Math.round(x.f.calories) + ' kcal</span></button>';
-        }).join("") : '<div class="quick-empty">記錄過餐點後，這裡會出現您常吃的餐點，點一下就能再次記錄。</div>');
-
-        var q = lastQuickAdd, it = q && q.date === activeDate ? findLogItem(q.date, q.meal, q.id) : null;
-        var html = it ? '<span>✓ 已加入' + MEAL_LABELS[q.meal] + '：' + escHtml(it.name) + '（' + fmtNum(it.carbs) + 'g）</span>' +
-          '<button type="button" class="btn btn-sm" data-action="quick-undo">↩ 復原</button>' : "";
-        if ($id("quick-status") && $id("quick-status").innerHTML !== html) setHtml("quick-status", html);
       }
       // 換日或隔一段時間再打開時，自動切到今天與目前的餐別，避免記錯日期
       function refreshForNow() {
@@ -3290,6 +3232,7 @@
       }
 
       function renderDiet() {
+        renderMealTabs();
         setText("diet-date-badge", activeDate);
         var log = state.dailyLogs[activeDate] || emptyDayLog(activeDate);
         var mealObj = (log.meals && log.meals[activeMeal]) || { checks: {}, items: [] };
@@ -3449,6 +3392,8 @@
         }).join("") + '<button type="button" class="pill chip-dashed" data-action="open-ex-presets">＋ 自訂</button>');
 
         var wkDays = getWeekRange(activeDate).slice().reverse();
+        var md = function (d) { return Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)); };
+        setText("ex-week-range", md(wkDays[wkDays.length - 1]) + "–" + md(wkDays[0]) + "（✎ 可修改）");
         var rows = [];
         wkDays.forEach(function (d) {
           var log = state.dailyLogs[d];
@@ -3459,7 +3404,7 @@
         });
 
         if (!rows.length) {
-          setHtml("exercise-list", '<div style="text-align:center;padding:12px;font-size: var(--t12_5);color:var(--muted);">本週尚無運動紀錄，點上方快捷按鈕即可快速新增！</div>');
+          setHtml("exercise-list", '<div style="text-align:center;padding:12px;font-size: var(--t12_5);color:var(--muted);">這一週尚無運動紀錄，可從「🏃 運動紀錄」新增。</div>');
         } else {
           setHtml("exercise-list", rows.map(function (r) {
             var ico = r.ex.type === "strength" ? "🏋️" : "🏃";
@@ -5296,7 +5241,6 @@
         document.querySelectorAll(".nav-btn").forEach(function (btn) {
           btn.classList.toggle("active", btn.dataset.view === v);
         });
-        quickOrder.key = "";
         if ($id("date-strip")) $id("date-strip").style.display = v === "settings" ? "none" : "";
         var sc = $id("app-scroll");
         if (sc) sc.scrollTop = 0;
@@ -5313,6 +5257,27 @@
           c.classList.remove("highlight-flash"); void c.offsetWidth; c.classList.add("highlight-flash");
         }, 80);
       }
+      // v2.5.0：飲食／運動／檢驗區塊的折疊狀態只記在這台裝置，不同步
+      var FOLD_KEY = "steady_sugar_folds_v1";
+      function readFolds() {
+        try { var o = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; }
+      }
+      function initFolds() {
+        var saved = readFolds();
+        document.querySelectorAll(".fold-main").forEach(function (d) {
+          if (saved[d.id] === 0) d.open = false;
+          var sm = d.querySelector("summary");
+          // 只記住使用者自己點的結果；程式自動展開（例如從明細按「新增」）不改變記憶
+          if (sm) sm.addEventListener("click", function () {
+            var o = readFolds(); o[d.id] = d.open ? 0 : 1;
+            try { localStorage.setItem(FOLD_KEY, JSON.stringify(o)); } catch (e) {}
+          });
+          // 圖表在折疊時量不到寬度，展開後重畫
+          d.addEventListener("toggle", function () { if (d.open && d.id === "card-metrics") renderCharts(); });
+        });
+      }
+      function openFold(id) { var d = $id(id); if (d) d.open = true; }
+
       // 收合時也看得到目前設定
       function renderFoldStatus() {
         var p = state.profile || DEFAULT_PROFILE, w = normalizeScoreWeights(state.scoreWeights);
@@ -5323,6 +5288,11 @@
         setText("fs-goals", "碳水 " + p.targetCarbs + "g・" + p.targetCalories + " kcal");
         setText("fs-weights", "碳" + w.carbs + " 盤" + w.plate211 + " 動" + w.exercise + " 蛋" + w.protein + " 熱" + w.calories);
         setText("fs-data", APP_VERSION);
+        var wk = getWeekExerciseStats(activeDate);
+        setText("fs-exercise", "當週有氧 " + wk.aerobic + "/" + p.weeklyAerobicMin + " 分");
+        var lab = (state.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; })
+          .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+        setText("fs-metrics", lab ? "最近 " + (String(lab.date).slice(0, 4) === todayStr().slice(0, 4) ? "" : String(lab.date).slice(0, 4) + "/") + Number(String(lab.date).slice(5, 7)) + "/" + Number(String(lab.date).slice(8, 10)) : "尚無紀錄");
         var s = $id("fs-sync");
         if (s) {
           var warnRepo = isGhConfigured() && repoNeedsAttention(repoStats), err = isGhConfigured() && syncStatus === "error";
@@ -5411,13 +5381,13 @@
           if (act === "dd-add-food") {
             activeMeal = MEAL_KEYS.indexOf(el.dataset.meal) >= 0 ? el.dataset.meal : activeMeal;
             closeModal("modal-day-detail");
-            switchView("diet");
+            switchView("diet"); openFold("card-food");
             setTimeout(function () { var fs = $id("food-search"); if (fs) { fs.scrollIntoView({ block: "center" }); fs.focus(); } }, 120);
             showToast("請從「加入餐點」清單點選要加入【" + formatDateShort(activeDate) + " " + MEAL_LABELS[activeMeal] + "】的餐點"); return;
           }
           if (act === "dd-add-ex") {
             closeModal("modal-day-detail");
-            switchView("exercise");
+            switchView("exercise"); openFold("card-exercise");
             if ($id("ex-date")) { $id("ex-date").value = activeDate; setText("ex-date-display", formatDateZh(activeDate)); }
             setTimeout(function () { var en = $id("ex-name"); if (en) { en.scrollIntoView({ block: "center" }); en.focus(); } }, 120);
             showToast("請填寫運動內容，將記錄在 " + formatDateShort(activeDate)); return;
@@ -5477,7 +5447,7 @@
           }
           if (act === "select-meal") {
             activeMeal = MEAL_KEYS.indexOf(el.dataset.meal) >= 0 ? el.dataset.meal : activeMeal;
-            renderQuickAdd(); renderDiet(); return;
+            renderDiet(); return;
           }
           if (act === "food-filter") {
             foodFilter = el.dataset.filter;
@@ -5583,25 +5553,6 @@
             var cur = parseFloat(mi.value) || 1;
             mi.value = Math.max(0.05, Math.min(99, Math.round((cur + parseFloat(el.dataset.delta)) * 100) / 100));
             updateAddFoodPreview(); return;
-          }
-          if (act === "quick-add") {
-            var qf = getMergedFoods().find(function (x) { return x.id === el.dataset.foodId; });
-            if (!qf) return;
-            if (lastQuickAdd && lastQuickAdd.foodId === qf.id && now - lastQuickAdd.at < 700) return; // 防止手抖連點兩下
-            var qi = addFoodToLog(qf, 1);
-            lastQuickAdd = { date: activeDate, meal: activeMeal, id: qi.id, foodId: qf.id, at: now };
-            await saveState(); renderAll(); markDirty(); return;
-          }
-          if (act === "quick-undo") {
-            var qu = lastQuickAdd, qit = qu ? findLogItem(qu.date, qu.meal, qu.id) : null;
-            lastQuickAdd = null;
-            if (qit) { qit.deletedAt = now; qit.updatedAt = now; await saveState(); markDirty(); }
-            renderAll(); showToast(qit ? "已復原，刪除「" + qit.name + "」" : "這筆紀錄已經不存在"); return;
-          }
-          if (act === "quick-more") {
-            switchView("diet");
-            var qs = $id("food-search"); if (qs) qs.focus({ preventScroll: true });
-            return;
           }
           if (act === "notice-ok" || act === "notice-show") {
             try { localStorage.setItem(NOTICE_KEY, act === "notice-ok" ? "1" : "0"); } catch (err) {}
@@ -6160,6 +6111,8 @@
           chartW0 = window.innerWidth;
           clearTimeout(chartTimer); chartTimer = setTimeout(renderCharts, 150);
         });
+
+        initFolds();
 
         // v2.4.0：切回前景與每分鐘檢查一次是否換日
         document.addEventListener("visibilitychange", function () {
