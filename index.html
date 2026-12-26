@@ -1016,6 +1016,14 @@
     @media (max-width: 767px) { .settings-side { margin-bottom: 16px; } }
     @media (min-width: 768px) { .settings-side { order: 2; } }
 
+    /* v2.6.0：未上傳提醒 */
+    .unsent-note {
+      flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 7px 12px;
+      background: var(--amber-bg); color: var(--amber-text); font-size: var(--t13); font-weight: 700; border-bottom: 1px solid var(--border); z-index: 16;
+    }
+    .unsent-actions { display: flex; gap: 6px; margin-left: auto; }
+    .sync-how { font-size: var(--t12_5); color: var(--text-soft); line-height: 1.5; margin: 0 0 8px; }
+
     /* v2.5.0：飲食、運動、檢驗的可折疊區塊（標示「收合／展開」文字，並記住狀態） */
     .fold.fold-main { margin-bottom: 12px !important; }
     .fold-main > summary .fold-head::after { content: "展開 ▾"; font-size: var(--t13); font-weight: 800; white-space: nowrap; }
@@ -1062,7 +1070,7 @@
       .modal-backdrop { align-items: center; }
     }
     @media print {
-      .app-header, .bottom-nav, .date-strip, .no-print { display: none !important; }
+      .app-header, .bottom-nav, .date-strip, .unsent-note, .no-print { display: none !important; }
       html, body, .app-scroll { height: auto !important; overflow: visible !important; }
     }
   </style>
@@ -1080,11 +1088,19 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.5.0</span>
+      <span id="header-ver" class="ver-pill">v2.6.0</span>
     </div>
   </header>
 
   <!-- v2.4.0：日期列（總覽／飲食／運動共用，固定在頁首下方，不隨內容捲動） -->
+  <!-- v2.6.0：先前的資料還沒上傳時的提醒 -->
+  <div id="unsent-note" class="unsent-note" role="status" style="display:none;">
+    <span>⚠️ 有先前的資料還沒上傳</span>
+    <span class="unsent-actions">
+      <button type="button" class="btn btn-sm btn-primary" data-action="sync-now">↑ 立即上傳</button>
+      <button type="button" class="btn btn-sm" data-action="unsent-later">稍後</button>
+    </span>
+  </div>
   <div id="date-strip" class="date-strip">
     <div class="date-bar">
       <button type="button" class="date-nav-btn" data-action="date-prev" aria-label="前一天">◀</button>
@@ -1476,12 +1492,16 @@
                 </div>
               </div>
             </div>
+            <div class="sync-how">輸入資料時不會自動上傳。右上角顯示「↑ 待上傳」時，點一下就會上傳。</div>
+            <label class="check-row" style="margin-bottom:8px;">
+              <input type="checkbox" id="gh-auto-sync" checked /> 開啟 App 時檢查並下載更新（只下載，不上傳）
+            </label>
             <label class="check-row" style="margin-bottom:10px;">
-              <input type="checkbox" id="gh-auto-sync" checked /> 啟用自動雙向同步（開啟/切回前景 30 秒冷卻自動拉取＋編輯後 5 秒自動上傳）
+              <input type="checkbox" id="gh-exit-upload" checked /> 離開 App 時自動上傳還沒上傳的資料
             </label>
             <div class="btn-grid-2" style="margin-bottom:8px;">
               <button type="submit" class="btn btn-primary">💾 儲存並同步</button>
-              <button type="button" class="btn btn-soft" data-action="sync-now">🔄 立即雙向同步</button>
+              <button type="button" class="btn btn-soft" data-action="sync-now">🔄 立即上傳／同步</button>
             </div>
             <div class="btn-grid-2" style="margin-bottom:8px;">
               <button type="button" class="btn btn-sm btn-soft" data-action="open-copy-pairing">📋 複製配對碼</button>
@@ -1519,7 +1539,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.5.0</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.6.0</strong> • Local-First Offline PWA
           </div>
                     </div>
           </details>
@@ -2007,7 +2027,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.5.0";
+      var APP_VERSION = "v2.6.0";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2172,17 +2192,24 @@
       // GitHub 同步本機設定（僅存 localStorage，絕不寫入雲端或備份）
       var ghCfg = {
         owner: "", repo: "", branch: "main", path: "steady-sugar-sync.json",
-        token: "", password: "", autoSync: true, lastSyncAt: 0,
+        token: "", password: "",
+        autoSync: true,       // v2.6.0：開啟 App 時檢查並下載更新（只下載、不上傳）
+        exitUpload: true,     // v2.6.0：離開 App 時自動上傳
+        baseSha: "",          // v2.6.0：本機資料已包含的雲端版本；用來判斷有沒有更新，也用來避免蓋掉另一台
+        lastSyncAt: 0,
         pendingChanges: false // v2.1.4：是否有尚未上傳的本機變更（關閉 App 後仍記得）
       };
-      var syncStatus = "idle"; // idle | syncing | synced | dirty | offline | netwait | error
+      var syncStatus = "idle"; // idle | checking | leaving | syncing | synced | dirty | offline | netwait | error
       var syncErrorMsg = "";
-      var pushDebounceTimer = null;
-      var lastPullAttemptAt = 0;
       var localEditSeq = 0;      // v2.1.4：每次本機編輯 +1，用來判斷同步期間是否又有新編輯
-      var retryTimer = null;     // v2.1.4：網路失敗後的自動重試計時器
-      var retryDelayMs = 0;
-      var nextRetryAt = 0;
+      var checkRetryTimer = null, checkRetryCount = 0;
+      var startCheckOk = false;  // 這次開啟後是否已成功檢查過雲端
+      var recheckWanted = false; // 回來時離開前的上傳還沒結束：結束後再檢查一次
+      var uploadQueued = false;  // 檢查更新時點了上傳：檢查完接著上傳
+      var unsentLeftover = false; // 是否顯示「有先前的資料還沒上傳」
+      var exitPack = null, exitPackTimer = null; // 預先加密好、離開時可立刻送出的上傳內容
+      var RECHECK_AFTER_MS = 5 * 60 * 1000;      // 離開超過 5 分鐘再回來，視同重新開啟
+      function isSyncBusy() { return syncStatus === "syncing" || syncStatus === "checking" || syncStatus === "leaving"; }
 
       // ==================== 安全 Base64 與 Web Crypto（可讀取 v2.0.x～v2.1.3 所有格式） ====================
       function toB64(bytes) {
@@ -4513,6 +4540,8 @@
             else if (o.autoPull != null) ghCfg.autoSync = Boolean(o.autoPull);
             if (o.lastSyncAt) ghCfg.lastSyncAt = Number(o.lastSyncAt) || 0;
             if (o.pendingChanges != null) ghCfg.pendingChanges = Boolean(o.pendingChanges);
+            if (o.exitUpload != null) ghCfg.exitUpload = Boolean(o.exitUpload);
+            if (typeof o.baseSha === "string") ghCfg.baseSha = o.baseSha;
             return true;
           }
           return false;
@@ -4556,6 +4585,7 @@
         if ($id("gh-token")) $id("gh-token").value = ghCfg.token || "";
         if ($id("gh-pass")) $id("gh-pass").value = ghCfg.password || "";
         if ($id("gh-auto-sync")) $id("gh-auto-sync").checked = ghCfg.autoSync !== false;
+        if ($id("gh-exit-upload")) $id("gh-exit-upload").checked = ghCfg.exitUpload !== false;
       }
       function isGhConfigured() {
         return Boolean(ghCfg.owner && ghCfg.repo && ghCfg.token && ghCfg.password);
@@ -4585,22 +4615,26 @@
           txt = ghCfg.pendingChanges ? "⚡ 離線・待上傳" : "⚡ 離線";
           cls = ghCfg.pendingChanges ? "dirty" : "";
           bTxt = ghCfg.pendingChanges
-            ? "⚡ 目前離線：有尚未上傳的變更，已安全存於本機，連線恢復後會自動同步"
-            : "⚡ 目前離線：可照常記錄，資料都存在本機，連線恢復後會自動同步";
+            ? "⚡ 目前離線：有尚未上傳的變更，已安全存於本機，連線後請點右上角圖示上傳"
+            : "⚡ 目前離線：可照常記錄，資料都存在本機";
         }
         else if (syncStatus === "netwait") {
-          var secs = Math.max(0, Math.round((nextRetryAt - Date.now()) / 1000));
-          txt = "⚡ 等待連線"; cls = "dirty";
-          bTxt = "⚡ 暫時連不上 GitHub（網路不穩），變更已安全存於本機" + (ghCfg.autoSync !== false ? "，約 " + secs + " 秒後自動重試" : "，請稍後按「立即雙向同步」");
+          txt = ghCfg.pendingChanges ? "↑ 待上傳" : "⚡ 連不上"; cls = "dirty";
+          bTxt = "⚡ 暫時連不上 GitHub（網路不穩），資料已安全存於本機，請稍後再點一次右上角圖示";
         }
+        else if (syncStatus === "checking") { txt = "↻ 檢查中"; bTxt = "↻ 正在檢查雲端有沒有更新..."; }
+        else if (syncStatus === "leaving") { txt = "↻ 上傳中"; bTxt = "↻ 正在上傳離開前的變更..."; }
         else if (syncStatus === "syncing") { txt = "↻ 同步中"; bTxt = "↻ 正在與 GitHub 私人儲存庫加密雙向同步..."; }
-        else if (syncStatus === "synced") { txt = "✓ 已同步"; cls = "synced"; bCls = "ok"; bTxt = "✓ 雲端雙向加密同步完成 " + lastStr; }
-        else if (syncStatus === "dirty") { txt = "↑ 待上傳"; cls = "dirty"; bTxt = "↑ 本機有新變更，將於數秒內自動加密上傳..."; }
+        else if (syncStatus === "synced") { txt = "✓ 已同步"; cls = "synced"; bCls = "ok"; bTxt = "✓ 雲端與本機一致，同步完成 " + lastStr; }
+        else if (syncStatus === "dirty") { txt = "↑ 待上傳"; cls = "dirty"; bTxt = "↑ 有變更還沒上傳：輸入完成後，請點右上角「↑ 待上傳」"; }
         else if (syncStatus === "error") { txt = "⚠️ 異常"; cls = "error"; bCls = "err"; bTxt = "⚠️ 同步異常：" + (syncErrorMsg || "請檢查設定與網路"); }
         else { txt = "☁️ 就緒"; bTxt = "☁️ 已就緒 " + lastStr; }
 
         if (pill) { pill.textContent = txt; pill.className = "sync-pill " + cls; }
         if (banner) { banner.textContent = bTxt; banner.className = "sync-status-banner " + bCls; }
+        if (!ghCfg.pendingChanges) unsentLeftover = false;
+        if ($id("unsent-note")) $id("unsent-note").style.display =
+          (unsentLeftover && isGhConfigured() && navigator.onLine && !isSyncBusy()) ? "" : "none";
         renderFoldStatus();
       }
 
@@ -4609,26 +4643,127 @@
         localEditSeq++;
         if (!isGhConfigured()) { updateSyncUI(); return; }
         if (!ghCfg.pendingChanges) { ghCfg.pendingChanges = true; saveGhCfg(); }
-        // v2.1.4：同步進行中不改寫狀態（避免兩個同步同時跑），該次同步結束後會自動補同步
-        if (syncStatus !== "syncing") syncStatus = "dirty";
+        // v2.6.0：編輯後只標示「待上傳」，不自動上傳；由使用者點圖示，或離開 App 時才上傳
+        if (!isSyncBusy()) syncStatus = "dirty";
         updateSyncUI();
-        if (ghCfg.autoSync !== false && navigator.onLine) {
-          clearTimeout(pushDebounceTimer);
-          pushDebounceTimer = setTimeout(function () { syncWithGitHub(false, true); }, 5000);
+        clearTimeout(exitPackTimer);
+        exitPackTimer = setTimeout(prepareExitPack, 800);
+      }
+
+      // ==================== v2.6.0：開啟時檢查更新、離開時上傳 ====================
+      // 切換儲存庫、改密碼、清空或還原備份後呼叫：下次一定要先與雲端合併，才允許上傳
+      function resetSyncBase() { ghCfg.baseSha = ""; exitPack = null; saveGhCfg(); }
+
+      // 同步／檢查結束後統一收尾；seq 為開始時的編輯序號，期間若又有編輯則維持「待上傳」
+      function finishSync(sha, seq, stillPending) {
+        ghCfg.baseSha = sha || "";
+        ghCfg.pendingChanges = stillPending || localEditSeq !== seq;
+        ghCfg.lastSyncAt = Date.now();
+        syncStatus = ghCfg.pendingChanges ? "dirty" : "synced";
+        saveGhCfg();
+        exitPack = null;
+        if (ghCfg.pendingChanges) { clearTimeout(exitPackTimer); exitPackTimer = setTimeout(prepareExitPack, 800); }
+      }
+      function runQueuedUpload() {
+        if (!uploadQueued) return false;
+        uploadQueued = false;
+        if (ghCfg.pendingChanges || syncStatus !== "synced") { syncWithGitHub(false); return true; }
+        return false;
+      }
+
+      // 只下載、不上傳（不會產生 commit）：雲端版本沒變就不動作
+      async function checkRemoteUpdate() {
+        if (!isGhConfigured() || !navigator.onLine || isSyncBusy()) return;
+        clearTimeout(checkRetryTimer);
+        var seq = localEditSeq;
+        syncStatus = "checking"; syncErrorMsg = ""; updateSyncUI();
+        try {
+          var meta = await ghGetMeta();
+          if (!meta.exists) {
+            finishSync("", seq, !state.isPristineDemo && hasAnyRealData(state)); // 雲端還沒有檔案
+            if (!ghCfg.pendingChanges) syncStatus = "idle";
+          } else if (meta.sha === ghCfg.baseSha && hasAnyRealData(state)) {
+            finishSync(meta.sha, seq, ghCfg.pendingChanges);
+          } else {
+            var remote = await ghFetchFile(meta);
+            var merged = mergeDatasets(state, remote.data);
+            merged.isPristineDemo = false;
+            var mergedTxt = canonicalJson(merged);
+            var changed = state.isPristineDemo || mergedTxt !== canonicalJson(normalizeDataset(state));
+            var differs = mergedTxt !== canonicalJson(normalizeDataset(remote.data));
+            if (changed) { state = merged; await saveState(); }
+            finishSync(meta.sha, seq, differs);
+            if (changed) { renderAll(); showToast("✓ 已下載雲端的更新資料"); }
+          }
+          startCheckOk = true; checkRetryCount = 0;
+          updateSyncUI();
+          if (!runQueuedUpload() && ghCfg.baseSha) maybeAutoCheckRepoUsage(); // 雲端還沒有檔案時先不查用量
+        } catch (err) {
+          var wantUpload = uploadQueued; uploadQueued = false;
+          if (isNetworkError(err)) {
+            syncStatus = navigator.onLine ? "netwait" : "offline";
+            updateSyncUI();
+            if (wantUpload) showToast("⚡ 暫時連不上 GitHub：資料已存在本機，請稍後再點一次");
+            // 只重試「檢查」，最多 3 次（15、30、60 秒）
+            if (navigator.onLine && checkRetryCount < 3) {
+              checkRetryTimer = setTimeout(function () { if (syncStatus === "netwait" || syncStatus === "dirty") checkRemoteUpdate(); }, 15000 * Math.pow(2, checkRetryCount++));
+            }
+            return;
+          }
+          syncStatus = "error";
+          syncErrorMsg = err && err.message ? err.message : "解密或網路失敗";
+          updateSyncUI();
+          showToast("⚠️ 檢查更新失敗：" + syncErrorMsg);
         }
       }
 
-      // v2.1.4：網路失敗後以 15 秒起、倍增至最多 5 分鐘的間隔自動重試
-      function scheduleRetry(isFollowUp) {
-        clearTimeout(retryTimer);
-        if (!isGhConfigured() || ghCfg.autoSync === false) return;
-        if (isFollowUp) {
-          nextRetryAt = Date.now() + 1500;
-        } else {
-          retryDelayMs = Math.min(300000, Math.max(15000, retryDelayMs * 2));
-          nextRetryAt = Date.now() + retryDelayMs;
+      function canExitUpload() {
+        return isGhConfigured() && ghCfg.exitUpload !== false && ghCfg.pendingChanges && Boolean(ghCfg.baseSha) && navigator.onLine;
+      }
+      // 編輯停下來後先在背景加密好（不連網），離開時才能立刻送出
+      async function prepareExitPack() {
+        if (!canExitUpload()) return null;
+        if (exitPack && exitPack.seq === localEditSeq && exitPack.base === ghCfg.baseSha) return exitPack;
+        var seq = localEditSeq, base = ghCfg.baseSha;
+        try {
+          var body = await ghBuildPutBody(state, base);
+          if (seq !== localEditSeq || base !== ghCfg.baseSha) return null; // 期間又有變更，由下一次編輯重新準備
+          exitPack = { seq: seq, base: base, body: body };
+          return exitPack;
+        } catch (e) { return null; }
+      }
+      // 離開 App（切到別的 App、回主畫面、關閉）時上傳一次。
+      // 帶著 baseSha 上傳：若另一台已經更新過雲端，GitHub 會拒絕，不會蓋掉對方的資料。
+      async function uploadOnLeave() {
+        if (!canExitUpload() || isSyncBusy()) return;
+        clearTimeout(checkRetryTimer);
+        var seq = localEditSeq;
+        syncStatus = "leaving";
+        var pack = exitPack && exitPack.seq === seq && exitPack.base === ghCfg.baseSha ? exitPack : null;
+        var ok = false;
+        try {
+          if (!pack) pack = await prepareExitPack();
+          if (pack) { finishSync(await ghPutBody(pack.body, true), pack.seq, false); ok = true; }
+        } catch (e) {}
+        if (!ok) {
+          exitPack = null; syncStatus = navigator.onLine ? "dirty" : "offline";
+          unsentLeftover = true; startCheckOk = false; // 回來時提醒，並重新檢查雲端（可能是另一台已先更新）
         }
-        retryTimer = setTimeout(function () { syncWithGitHub(false, true); }, Math.max(0, nextRetryAt - Date.now()));
+        updateSyncUI();
+        if (document.visibilityState === "visible") {
+          if (runQueuedUpload()) return;
+          if (recheckWanted || (!ok && ghCfg.autoSync !== false)) { recheckWanted = false; checkRemoteUpdate(); }
+        }
+      }
+      // 回到 App：離開夠久才重新檢查雲端；短暫切換不動作
+      function onReturn(awayMs) {
+        if (!isGhConfigured()) return;
+        uploadQueued = false;
+        if (awayMs < RECHECK_AFTER_MS && startCheckOk) { updateSyncUI(); return; }
+        if (ghCfg.pendingChanges) unsentLeftover = true;
+        updateSyncUI();
+        if (ghCfg.autoSync === false) return;
+        if (syncStatus === "leaving") recheckWanted = true; else checkRemoteUpdate();
       }
 
       // v2.1.4：所有 GitHub 請求加上逾時；網路層失敗統一標記為 isNetwork，與 GitHub 回傳的錯誤區分
@@ -4705,8 +4840,8 @@
         };
       }
 
-      async function ghFetchFile() {
-        var meta = await ghGetMeta();
+      async function ghFetchFile(knownMeta) {
+        var meta = knownMeta || await ghGetMeta();
         if (!meta.exists) return { exists: false, sha: null, data: null, needsRewrite: true };
 
         var rawText;
@@ -4732,7 +4867,7 @@
         return { exists: true, sha: meta.sha, data: decrypted, needsRewrite: !isCurrentFormat };
       }
 
-      async function ghPutFile(dataset, sha) {
+      async function ghBuildPutBody(dataset, sha) {
         var env = await encryptPayload(dataset, ghCfg.password);
         var bytes = new TextEncoder().encode(JSON.stringify(env));
         var body = {
@@ -4741,9 +4876,18 @@
           branch: ghCfg.branch || "main"
         };
         if (sha) body.sha = sha;
+        return JSON.stringify(body);
+      }
+      async function ghPutFile(dataset, sha) {
+        return ghPutBody(await ghBuildPutBody(dataset, sha), false);
+      }
+      // 回傳新版本的 sha。leaving = 離開 App 時：內容夠小就加上 keepalive，頁面關閉後瀏覽器仍可把它送完（上限 64KB）
+      async function ghPutBody(bodyText, leaving) {
         var h = ghHeaders("application/vnd.github+json");
         h["Content-Type"] = "application/json";
-        var r = await ghFetch(ghContentsUrl(false), { method: "PUT", headers: h, body: JSON.stringify(body) }, 90000);
+        var init = { method: "PUT", headers: h, body: bodyText };
+        if (leaving && bodyText.length < 60000) init.keepalive = true;
+        var r = await ghFetch(ghContentsUrl(false), init, leaving ? 30000 : 90000);
         if (r.status === 409) { var err = new Error("CONFLICT_409"); err.code = 409; throw err; }
         if (r.status === 422) {
           // 另一台裝置剛好先上傳時，GitHub 有時以 422（sha 不符）回應，視同版本衝突重試
@@ -4752,19 +4896,25 @@
           if (/sha/i.test(m422)) { var err2 = new Error("CONFLICT_409"); err2.code = 409; throw err2; }
         }
         if (!r.ok) throw await ghError(r, "GitHub 上傳");
-        return true;
+        var newSha = "";
+        try { newSha = String((((await r.json()) || {}).content || {}).sha || ""); } catch (e) {}
+        return newSha;
       }
 
-      // auto = true 表示自動觸發（開啟 App、切回前景、編輯後、連線恢復、自動重試），網路失敗時不跳提示
-      async function syncWithGitHub(forceOverwrite, auto) {
-        if (!isGhConfigured()) { if (!auto) showToast("請先填寫 GitHub 帳號、儲存庫、權杖與加密密碼"); return; }
+      // v2.6.0：只由使用者觸發（點右上角圖示、設定頁按鈕、更改同步設定），不再自動執行
+      async function syncWithGitHub(forceOverwrite) {
+        if (!isGhConfigured()) { showToast("請先填寫 GitHub 帳號、儲存庫、權杖與加密密碼"); return; }
         if (!navigator.onLine) {
           syncStatus = "offline"; updateSyncUI();
-          if (!auto) showToast("目前離線：資料已存在本機，連線恢復後會自動同步");
+          showToast("目前離線：資料已存在本機，連線後請再點一次");
           return;
         }
+        if (syncStatus === "checking" || syncStatus === "leaving") {
+          if (forceOverwrite) { showToast("正在檢查雲端，請稍候再按一次"); return; }
+          uploadQueued = true; showToast("正在檢查雲端，完成後會接著上傳"); return;
+        }
         if (syncStatus === "syncing") return;
-        clearTimeout(retryTimer);
+        clearTimeout(checkRetryTimer);
         var seqAtStart = localEditSeq;
         syncStatus = "syncing"; syncErrorMsg = ""; updateSyncUI();
 
@@ -4788,23 +4938,15 @@
                 canonicalJson(merged) !== canonicalJson(normalizeDataset(remote.data));
               state = merged;
               await saveState();
-              if (needUpload) await ghPutFile(state, remote.sha);
+              var newSha = needUpload ? await ghPutFile(state, remote.sha) : remote.sha;
 
-              retryDelayMs = 0;
-              ghCfg.lastSyncAt = Date.now();
-              if (localEditSeq === seqAtStart) {
-                syncStatus = "synced";
-                ghCfg.pendingChanges = false;
-              } else {
-                // v2.1.4：同步期間又有新編輯 → 稍後自動補同步一次
-                syncStatus = "dirty";
-                scheduleRetry(true);
-              }
-              saveGhCfg();
+              finishSync(newSha, seqAtStart, false);
+              startCheckOk = true;
               renderAll();
               maybeAutoCheckRepoUsage();
-              showToast(forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端"
-                : (needUpload ? "✓ 雲端雙向加密同步完成" : "✓ 已是最新（雲端內容相同，未建立新版本）"));
+              showToast(ghCfg.pendingChanges ? "✓ 已上傳；期間又有新變更，請再點一次「↑ 待上傳」"
+                : (forceOverwrite ? "✓ 已以本機資料重新加密覆蓋雲端"
+                : (needUpload ? "✓ 已上傳，雲端同步完成" : "✓ 已是最新（雲端內容相同，未建立新版本）")));
               return;
             } catch (err) {
               if (err && err.code === 409 && attempt < 2) continue;
@@ -4813,11 +4955,10 @@
           }
         } catch (err) {
           if (isNetworkError(err)) {
-            // v2.1.4：網路問題不視為異常，資料留在本機，排程自動重試
+            // 網路問題不視為異常：資料留在本機，等使用者再點一次
             syncStatus = navigator.onLine ? "netwait" : "offline";
-            if (navigator.onLine) scheduleRetry(false);
             updateSyncUI();
-            if (!auto) showToast("⚡ 暫時連不上 GitHub：資料已存在本機，" + (ghCfg.autoSync !== false ? "稍後會自動重試" : "請稍後再同步"));
+            showToast("⚡ 暫時連不上 GitHub：資料已存在本機，請稍後再點一次");
             return;
           }
           syncStatus = "error";
@@ -4982,7 +5123,7 @@
       function repoFixStepsHtml() {
         return '<div style="margin-top:6px;"><strong>建議處理方式：搬到新的私人儲存庫</strong>（App 只用最新的一份同步檔，雲端的舊版本都是加密後的完整副本，可以放心捨棄）</div>' +
           '<ol>' +
-            '<li>兩台裝置都先按「🔄 立即雙向同步」確認同步完成，並在其中一台按「⬇️ 匯出 JSON 備份」。</li>' +
+            '<li>兩台裝置都先按「🔄 立即上傳／同步」確認同步完成，並在其中一台按「⬇️ 匯出 JSON 備份」。</li>' +
             '<li>到 GitHub 建立一個新的 <strong>Private</strong> 儲存庫（例如 ' + escHtml(ghCfg.repo || "steady-sugar-data") + '-2）。</li>' +
             '<li>如果權杖（Fine-grained PAT）只允許存取特定儲存庫，請到 GitHub 權杖設定把新儲存庫加進去。</li>' +
             '<li>在上方把「私人儲存庫」改成新名稱，按「💾 儲存並同步」，本機資料會加密上傳到新儲存庫。</li>' +
@@ -5751,6 +5892,7 @@
             return;
           }
           if (act === "sync-now") { syncWithGitHub(false); return; }
+          if (act === "unsent-later") { unsentLeftover = false; updateSyncUI(); return; }
           if (act === "check-repo-usage") {
             if (!isGhConfigured()) { showToast("請先填寫並儲存 GitHub 同步設定"); return; }
             checkRepoUsage(false); return;
@@ -5787,7 +5929,7 @@
               ghCfg.path = obj.p || obj.path || "steady-sugar-sync.json";
               ghCfg.token = obj.t || obj.token || obj.pat || "";
               if (obj.k || obj.password || obj.pass) ghCfg.password = obj.k || obj.password || obj.pass;
-              saveGhCfg(); syncGhFormFromCfg(); updateSyncUI(); closeModal("modal-pairing");
+              resetSyncBase(); syncGhFormFromCfg(); updateSyncUI(); closeModal("modal-pairing");
               if (ghCfg.password) {
                 showToast("✓ 配對碼匯入成功，正在雙向同步...");
                 syncWithGitHub(false);
@@ -5811,6 +5953,7 @@
             state.isPristineDemo = false;
             pendingImportData = null;
             closeModal("modal-import-mode");
+            resetSyncBase();
             await saveState(); renderAll(); markDirty();
             showToast(mode === "merge" ? "✓ 已智慧合併備份資料" : "✓ 已覆蓋還原備份資料"); return;
           }
@@ -5826,6 +5969,7 @@
           if (act === "clear-all") {
             askConfirm("清空所有本機資料", "確定要清除所有飲食、運動與檢驗紀錄嗎？（建議先匯出 JSON 備份）", "確定清空", async function () {
               state = normalizeDataset({ profile: Object.assign({}, DEFAULT_PROFILE), scoreWeights: Object.assign({}, DEFAULT_SCORE_WEIGHTS), clearedByUser: true, isPristineDemo: false });
+              resetSyncBase();
               await saveState(); renderAll(); markDirty(); showToast("已清空所有本機資料");
             }, true);
             return;
@@ -6082,7 +6226,7 @@
             if (sum !== 100) normalizeWeightsTo100();
             state.scoreWeights = Object.assign({}, readWeightForm(), { updatedAt: now });
             await saveState(); renderAll(); markDirty();
-            showToast(sum !== 100 ? "✓ 已自動正規化為 100 分並儲存同步" : "✓ 已儲存自訂評分權重並同步"); return;
+            showToast(sum !== 100 ? "✓ 已自動正規化為 100 分並儲存" : "✓ 已儲存自訂評分權重"); return;
           }
 
           if (f.id === "gh-sync-form") {
@@ -6093,7 +6237,8 @@
             ghCfg.token = $id("gh-token").value.trim();
             ghCfg.password = $id("gh-pass").value;
             ghCfg.autoSync = Boolean($id("gh-auto-sync").checked);
-            saveGhCfg(); updateSyncUI();
+            ghCfg.exitUpload = Boolean($id("gh-exit-upload").checked);
+            resetSyncBase(); updateSyncUI();
             syncWithGitHub(false); return;
           }
         });
@@ -6116,37 +6261,43 @@
 
         // v2.4.0：切回前景與每分鐘檢查一次是否換日
         document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "hidden") hiddenAt = Date.now();
-          else { refreshForNow(); hiddenAt = 0; }
+          if (document.visibilityState === "hidden") { hiddenAt = Date.now(); uploadOnLeave(); }
+          else {
+            var away = hiddenAt ? Date.now() - hiddenAt : 0;
+            refreshForNow(); hiddenAt = 0;
+            onReturn(away);
+          }
+        });
+        // 有些情況（直接關閉分頁）只會觸發 pagehide；已在上傳時不會重複送
+        window.addEventListener("pagehide", function () { uploadOnLeave(); });
+        // 電腦瀏覽器：關閉「離開時自動上傳」時，改在關閉分頁前提醒（iPhone／iPad 不支援這種提醒）
+        window.addEventListener("beforeunload", function (e) {
+          if (isGhConfigured() && ghCfg.pendingChanges && ghCfg.exitUpload === false) { e.preventDefault(); e.returnValue = ""; }
+        });
+        ["gh-auto-sync", "gh-exit-upload"].forEach(function (id) {
+          if ($id(id)) $id(id).addEventListener("change", function () {
+            ghCfg[id === "gh-auto-sync" ? "autoSync" : "exitUpload"] = this.checked;
+            saveGhCfg();
+            if (ghCfg.exitUpload !== false) prepareExitPack();
+          });
         });
         setInterval(function () { if (document.visibilityState === "visible" && todayStr() !== lastSeenToday) refreshForNow(); }, 60000);
 
-        document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible" && isGhConfigured() && ghCfg.autoSync !== false && navigator.onLine) {
-            if (Date.now() - lastPullAttemptAt > 30000) {
-              lastPullAttemptAt = Date.now();
-              syncWithGitHub(false, true);
-            }
-          }
-        });
-        // v2.1.4：連線恢復後 2 秒自動同步（等網路真正穩定）；離線時取消待執行的重試
+        // v2.6.0：恢復連線時，若這次開啟後還沒檢查過雲端才檢查一次（只下載）；有未上傳的資料則提醒
         window.addEventListener("online", function () {
+          if (!isSyncBusy()) syncStatus = ghCfg.pendingChanges ? "dirty" : "idle";
+          if (ghCfg.pendingChanges) unsentLeftover = true;
           updateSyncUI();
-          if (isGhConfigured() && ghCfg.autoSync !== false) {
-            clearTimeout(retryTimer);
-            retryDelayMs = 0;
-            nextRetryAt = Date.now() + 2000;
-            retryTimer = setTimeout(function () { lastPullAttemptAt = Date.now(); syncWithGitHub(false, true); }, 2000);
+          if (!startCheckOk && ghCfg.autoSync !== false) {
+            clearTimeout(checkRetryTimer);
+            checkRetryTimer = setTimeout(checkRemoteUpdate, 2000);
           }
         });
         window.addEventListener("offline", function () {
-          clearTimeout(retryTimer);
-          clearTimeout(pushDebounceTimer);
-          if (syncStatus !== "syncing") syncStatus = "offline";
+          clearTimeout(checkRetryTimer);
+          if (!isSyncBusy()) syncStatus = "offline";
           updateSyncUI();
         });
-        // 等待重試時每 5 秒更新倒數秒數
-        setInterval(function () { if (syncStatus === "netwait") updateSyncUI(); }, 5000);
       }
 
       // ==================== 啟動流程 ====================
@@ -6161,10 +6312,9 @@
         await loadAndRecoverState();
         if (migrateLocalPrefsToSync()) { await saveState(); markDirty(); }
         renderAll();
-        if (isGhConfigured() && ghCfg.autoSync !== false && navigator.onLine) {
-          lastPullAttemptAt = Date.now();
-          syncWithGitHub(false, true);
-        }
+        // v2.6.0：開啟時只檢查並下載更新，不上傳
+        if (isGhConfigured() && ghCfg.pendingChanges) { syncStatus = "dirty"; unsentLeftover = true; updateSyncUI(); }
+        if (ghCfg.autoSync !== false) checkRemoteUpdate();
         setupOfflineShell();
       });
 
