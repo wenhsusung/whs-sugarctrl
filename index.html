@@ -674,6 +674,13 @@
       border-radius: 12px; padding: 8px 6px 4px; overflow: hidden;
     }
     .chart-box svg { width: 100%; height: auto; display: block; }
+    /* v2.9.0：期間平均值（同時是平均線的圖例） */
+    .avg-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin: 0 2px 8px; font-size: var(--t14); }
+    .avg-key { flex: none; width: 24px; border-top: 2.5px solid var(--text); }
+    .shade-row { display: flex; flex-wrap: wrap; gap: 2px 16px; justify-content: center; margin: 8px 2px 0; font-size: var(--t13); color: var(--text-soft); }
+    .shade-row span { display: inline-flex; align-items: center; gap: 6px; }
+    .shade-key { flex: none; width: 14px; height: 14px; border-radius: 3px; background: var(--primary); }
+    .shade-key.light { opacity: 0.45; }
     .chart-detail {
       margin-top: 8px; background: var(--primary-bg); border: 1px solid var(--teal-border);
       border-radius: 10px; padding: 8px 10px; font-size: var(--t12);
@@ -997,6 +1004,11 @@
     /* v2.4.0：餐別切換 */
     .meal-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(60px * var(--fs)), 1fr)); gap: 6px; margin-bottom: 10px; }
     .meal-tabs .pill { padding: 6px 4px; white-space: nowrap; }
+    /* v2.8.0：趨勢圖的四個項目：一列四個；放不下時改成兩列各兩個 */
+    .metric-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1 1 300px; max-width: 480px; margin: 0; }
+    .metric-tabs .pill { padding-left: 4px; padding-right: 4px; text-align: center; white-space: nowrap; }
+    @media (max-width: 420px) { html[data-fs="lg"] .metric-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 699px) { html[data-fs="xl"] .metric-tabs, html[data-fs="xxl"] .metric-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .food-tools { margin-top: 10px; }
 
     /* v2.4.0：設定頁分組收合 */
@@ -1093,7 +1105,7 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.7.2</span>
+      <span id="header-ver" class="ver-pill">v2.9.7</span>
     </div>
   </header>
 
@@ -1205,13 +1217,14 @@
         <div class="card span-full">
           <div class="card-title">
             <span>📊 每日控糖評分趨勢</span>
-            <span id="score-trend-summary" class="meta">區間平均 — 分｜達標 0 天</span>
+            <span id="score-trend-summary" class="meta">達標 0 天</span>
           </div>
           <div class="pill-row">
             <button type="button" class="pill active" data-action="score-range" data-range="7">7天</button>
             <button type="button" class="pill" data-action="score-range" data-range="14">14天</button>
             <button type="button" class="pill" data-action="score-range" data-range="30">30天</button>
           </div>
+          <div class="avg-row"><i class="avg-key" aria-hidden="true"></i><strong id="score-avg-val">平均 —</strong><span id="score-avg-note" class="meta"></span></div>
           <div id="svg-score-chart" class="chart-box"></div>
           <div id="score-chart-detail" class="chart-detail">點擊長條可查看該日控糖評分明細</div>
           <div style="text-align:center;">
@@ -1297,11 +1310,13 @@
         </div>
 
         <div class="card span-full">
-          <div class="card-title"><span>📈 每日碳水與熱量趨勢</span></div>
+          <div class="card-title"><span>📈 每日營養趨勢</span></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <div class="pill-row" style="margin:0;">
+            <div class="pill-row metric-tabs">
               <button type="button" class="pill active" data-action="diet-metric" data-metric="carbs">淨碳水 (g)</button>
               <button type="button" class="pill" data-action="diet-metric" data-metric="calories">熱量 (kcal)</button>
+              <button type="button" class="pill" data-action="diet-metric" data-metric="protein">蛋白質 (g)</button>
+              <button type="button" class="pill" data-action="diet-metric" data-metric="sodium">鈉 (mg)</button>
             </div>
             <div class="pill-row" style="margin:0;">
               <button type="button" class="pill active" data-action="diet-range" data-range="7">7天</button>
@@ -1309,6 +1324,7 @@
               <button type="button" class="pill" data-action="diet-range" data-range="30">30天</button>
             </div>
           </div>
+          <div class="avg-row"><i class="avg-key" aria-hidden="true"></i><strong id="diet-avg-val">平均 —</strong><span id="diet-avg-note" class="meta"></span></div>
           <div id="svg-diet-chart" class="chart-box"></div>
           <div id="diet-chart-detail" class="chart-detail">點擊長條可查看該日詳細數值</div>
         </div>
@@ -1369,8 +1385,22 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>🏅 近 4 週運動總量與肌力達標</span></div>
+          <div class="card-title"><span>🏅 每日運動趨勢</span><span id="ex-trend-summary" class="meta"></span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div class="pill-row" style="margin:0;">
+              <button type="button" class="pill active" data-action="ex-metric" data-metric="aerobic">有氧運動 (分)</button>
+              <button type="button" class="pill" data-action="ex-metric" data-metric="strength">肌力訓練 (分)</button>
+            </div>
+            <div class="pill-row" style="margin:0;">
+              <button type="button" class="pill active" data-action="ex-trend-range" data-range="7">7天</button>
+              <button type="button" class="pill" data-action="ex-trend-range" data-range="14">14天</button>
+              <button type="button" class="pill" data-action="ex-trend-range" data-range="30">30天</button>
+            </div>
+          </div>
+          <div class="avg-row"><i class="avg-key" aria-hidden="true"></i><strong id="ex-avg-val">平均每天 —</strong><span id="ex-avg-note" class="meta"></span></div>
           <div id="svg-ex-chart" class="chart-box"></div>
+          <div class="shade-row"><span><i class="shade-key" aria-hidden="true"></i><b id="ex-post-sum">餐後 0 分</b></span><span><i class="shade-key light" aria-hidden="true"></i><b id="ex-other-sum">其他 0 分</b></span></div>
+          <div id="ex-chart-detail" class="chart-detail">點擊長條可查看該日運動</div>
         </div>
       </section>
 
@@ -1558,7 +1588,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.7.2</strong> • Local-First Offline PWA<br>
+            穩糖生活 <strong>v2.9.7</strong> • Local-First Offline PWA<br>
             標示「約」的內建餐點鈉含量，依衛生福利部食品藥物管理署「食品營養成分資料集」（2026-10-05）換算，採政府資料開放授權條款－第1版
           </div>
                     </div>
@@ -2049,7 +2079,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.7.2";
+      var APP_VERSION = "v2.9.7";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2206,6 +2236,9 @@
       var dietChartMetric = "carbs";
       var dietChartRange = 7;
       var selectedDietBarDate = null;
+      var exChartMetric = "aerobic";
+      var exChartRange = 7;
+      var selectedExBarDate = null;
       var hmChartMode = "hba1c";
       var selectedFoodId = null;
       var restoreCheckedSet = new Set();
@@ -3221,6 +3254,10 @@
       function chartLine(G, y, color) {
         return '<line x1="' + G.pL + '" y1="' + y + '" x2="' + (G.W - 8) + '" y2="' + y + '" style="stroke:var(' + color + ');" stroke-width="1.6" stroke-dasharray="5,4"/>';
       }
+      // 平均線：實線，不擋住長條的點擊
+      function chartAvgLine(G, y) {
+        return '<line class="avg-line" x1="' + G.pL + '" y1="' + y + '" x2="' + (G.W - 8) + '" y2="' + y + '" style="stroke:var(--text);pointer-events:none;" stroke-width="2"/>';
+      }
       // 圖例放在圖表最上方（slot 0 靠右、slot 1 靠左），不與長條的數字重疊
       function chartLegend(G, slot, color, txt) {
         var tw = textW(txt, G.f), y = G.f * 1.05, x = slot === 0 ? G.W - 6 - tw : 32;
@@ -3237,9 +3274,13 @@
           days.push({ date: ds, detail: computeDayScoreDetail(ds) });
         }
         var validDays = days.filter(function (x) { return x.detail.hasData; });
-        var avg = validDays.length ? Math.round(validDays.reduce(function (s, x) { return s + x.detail.total; }, 0) / validDays.length) : null;
+        var today = todayStr(), hasToday = days.some(function (x) { return x.date >= today; });
+        var avgDays = validDays.filter(function (x) { return x.date < today; });
+        var avg = avgDays.length ? Math.round(avgDays.reduce(function (s, x) { return s + x.detail.total; }, 0) / avgDays.length) : null;
         var passDays = validDays.filter(function (x) { return x.detail.total >= 80; }).length;
-        setText("score-trend-summary", "區間平均 " + (avg != null ? avg + " 分" : "—") + "｜達標 " + passDays + " 天");
+        setText("score-trend-summary", "達標 " + passDays + " 天");
+        setText("score-avg-val", "平均 " + (avg != null ? avg + " 分" : "—"));
+        setText("score-avg-note", (avgDays.length ? avgDays.length + " 天有紀錄" : "還沒有可計算的日子") + (hasToday ? "，不含今天" : ""));
 
         var G = chartGeom(box, "100", days.length, 130, 34);
         var yFor = function (v) { return G.pT + ((100 - v) / 100) * G.plotH; };
@@ -3250,6 +3291,7 @@
         svg += chartLine(G, y60, "--border-strong");
         svg += chartText(G.pL - 5, yFor(100) + G.f * 0.35, "end", "--muted", "100") + chartText(G.pL - 5, yFor(0), "end", "--muted", "0");
 
+        var labels = "";
         days.forEach(function (x, idx) {
           var cx = G.x(idx), bx = cx - G.barW / 2;
           var isSel = selectedScoreBarDate === x.date;
@@ -3262,10 +3304,12 @@
           if (isSel) svg += chartRect(cx - G.colW / 2 + 1, G.pT, G.colW - 2, G.plotH, "--sel-tint", 4);
           svg += chartRect(bx, by, G.barW, bh, fill, 4);
           svg += '<rect x="' + (cx - G.colW / 2) + '" y="' + G.pT + '" width="' + G.colW + '" height="' + G.plotH + '" fill="transparent"/>';
-          if (scoreRange <= 7 && x.detail.hasData) svg += chartText(cx, by - 4, "middle", "--text", val, 800);
+          if (scoreRange <= 7 && x.detail.hasData) labels += chartText(cx, by - 4, "middle", "--text", val, 800);
           if (G.showLabel(idx)) svg += chartText(cx, G.H - 6, "middle", "--muted", x.date.slice(5));
           svg += '</g>';
         });
+        if (avg != null) svg += chartAvgLine(G, yFor(avg));
+        svg += '<g class="score-labels" style="pointer-events:none;">' + labels + '</g>';
         svg += '</svg>';
         box.innerHTML = svg;
 
@@ -3423,20 +3467,39 @@
         }).join(""));
       }
 
+      // v2.8.0：floor = true 表示「至少要達到」的目標（蛋白質），其餘為「不要超過」
+      var DIET_METRICS = {
+        carbs:    { goal: "targetCarbs", unit: "g", word: "目標 " },
+        calories: { goal: "targetCalories", unit: "kcal", word: "目標 " },
+        protein:  { goal: "targetProtein", unit: "g", word: "目標 ", floor: true },
+        sodium:   { goal: "targetSodium", unit: "mg", word: "上限 " }
+      };
+      // v2.9.0：期間平均。只算有紀錄的日子（鈉只算有鈉資料的日子）；今天還沒過完，不計入
+      function dietAverage(days, isNa) {
+        var today = todayStr(), sum = 0, n = 0, partial = 0, hasToday = false;
+        days.forEach(function (x) {
+          if (x.date >= today) { hasToday = true; return; }
+          if (isNa ? !x.det.sodiumKnown : !x.det.itemCount) return;
+          sum += x.val; n++;
+          if (isNa && x.det.sodiumMissing) partial++;
+        });
+        return { n: n, val: n ? sum / n : null, partial: partial, atLeast: partial > 0, hasToday: hasToday };
+      }
       function renderDietChart() {
         var box = $id("svg-diet-chart");
         if (!box) return;
         var p = state.profile || DEFAULT_PROFILE;
-        var target = dietChartMetric === "carbs" ? p.targetCarbs : p.targetCalories;
-        var unit = dietChartMetric === "carbs" ? "g" : "kcal";
+        var mt = DIET_METRICS[dietChartMetric] || DIET_METRICS.carbs;
+        var target = p[mt.goal], unit = mt.unit, isNa = dietChartMetric === "sodium";
         var days = [];
         var maxV = target * 1.25;
         for (var i = dietChartRange - 1; i >= 0; i--) {
           var ds = shiftDate(activeDate, -i);
           var det = computeDayScoreDetail(ds);
-          var val = dietChartMetric === "carbs" ? det.carbs : det.calories;
+          var val = Number(det[dietChartMetric]) || 0;
           if (val > maxV) maxV = val * 1.1;
-          days.push({ date: ds, val: val, det: det });
+          // 有餐點沒有鈉資料、且已知的量還沒超過上限：實際可能更高，用淡色表示
+          days.push({ date: ds, val: val, det: det, partial: isNa && det.sodiumKnown > 0 && det.sodiumMissing > 0 && val <= target });
         }
 
         var G = chartGeom(box, String(Math.round(maxV)), days.length, 130, 34);
@@ -3444,28 +3507,35 @@
         var yT = yFor(target);
 
         var svg = G.open;
-        svg += chartLine(G, yT, "--red") + chartLegend(G, 0, "--red", "目標 " + target + unit);
+        svg += chartLine(G, yT, mt.floor ? "--primary" : "--red") + chartLegend(G, 0, mt.floor ? "--primary" : "--red", mt.word + target + unit);
         svg += chartText(G.pL - 5, G.pT + G.f * 0.35, "end", "--muted", Math.round(maxV)) + chartText(G.pL - 5, G.pT + G.plotH, "end", "--muted", "0");
 
         days.forEach(function (x, idx) {
           var cx = G.x(idx), bx = cx - G.barW / 2;
           var bh = x.val > 0 ? Math.max(4, (x.val / Math.max(1, maxV)) * G.plotH) : 3;
           var by = G.pT + G.plotH - bh;
-          var fill = x.val <= 0 ? "--track" : (x.val > target ? "--red" : (x.val >= target * 0.85 ? "--amber" : "--primary"));
+          var fill = x.val <= 0 ? "--track"
+            : mt.floor ? (x.val >= target ? "--primary" : "--amber")
+            : (x.val > target ? "--red" : (x.val >= target * 0.85 ? "--amber" : "--primary"));
           svg += '<g style="cursor:pointer;" data-action="select-diet-bar" data-date="' + x.date + '">';
           if (selectedDietBarDate === x.date) svg += chartRect(cx - G.colW / 2 + 1, G.pT, G.colW - 2, G.plotH, "--sel-tint", 4);
-          svg += chartRect(bx, by, G.barW, bh, fill, 4);
+          svg += x.partial ? '<g class="bar-partial" opacity="0.45">' + chartRect(bx, by, G.barW, bh, fill, 4) + '</g>' : chartRect(bx, by, G.barW, bh, fill, 4);
           svg += '<rect x="' + (cx - G.colW / 2) + '" y="' + G.pT + '" width="' + G.colW + '" height="' + G.plotH + '" fill="transparent"/>';
           if (G.showLabel(idx)) svg += chartText(cx, G.H - 6, "middle", "--muted", x.date.slice(5));
           svg += '</g>';
         });
+        var avg = dietAverage(days, isNa);
+        if (avg.n) svg += chartAvgLine(G, yFor(avg.val));
         svg += '</svg>';
         box.innerHTML = svg;
+        setText("diet-avg-val", "平均" + (avg.n ? (avg.atLeast ? "至少 " : " ") + (unit === "g" ? fmtNum(avg.val) : Math.round(avg.val)) + unit : " —"));
+        setText("diet-avg-note", (avg.n ? avg.n + (isNa ? " 天有鈉資料" : " 天有紀錄") : "還沒有可計算的日子") + (avg.hasToday ? "，不含今天" : ""));
 
         var m = selectedDietBarDate ? days.find(function (x) { return x.date === selectedDietBarDate; }) : null;
         setText("diet-chart-detail", m
           ? (m.date + "｜淨碳水 " + fmtNum(m.det.carbs) + "g｜熱量 " + m.det.calories + " kcal｜蛋白 " + fmtNum(m.det.protein) + "g｜" + (m.det.sodiumKnown ? "鈉 " + (m.det.sodiumMissing ? "至少 " : "") + m.det.sodium + "mg" : "鈉 —"))
-          : "點擊長條可查看該日詳細數值");
+          : (isNa && !days.some(function (x) { return x.det.sodiumKnown > 0; }) ? "這段期間還沒有鈉資料"
+            : (days.some(function (x) { return x.partial; }) ? "淡色長條：部分餐點沒有鈉資料，實際會更高" : "點擊長條可查看該日詳細數值")));
       }
 
       function renderExercise() {
@@ -3515,35 +3585,70 @@
         renderExerciseChart();
       }
 
+      // v2.9.6：每日運動趨勢。目標是「每週」計算，單日不判定達標，長條用單一顏色；
+      // 有氧另畫出每週目標換算成每天的虛線，肌力的目標是次數，沒有分鐘目標可畫
       function renderExerciseChart() {
         var box = $id("svg-ex-chart");
         if (!box) return;
         var p = state.profile || DEFAULT_PROFILE;
-        var target = Math.max(30, p.weeklyAerobicMin);
-        var weeks = [];
-        var maxV = target * 1.2;
-        for (var w = 3; w >= 0; w--) {
-          var ref = shiftDate(activeDate, -w * 7);
-          var st = getWeekExerciseStats(ref);
-          if (st.aerobic > maxV) maxV = st.aerobic * 1.15;
-          weeks.push({ label: w === 0 ? "本週" : (w + "週前"), aerobic: st.aerobic, strength: st.strength });
+        var isStr = exChartMetric === "strength", today = todayStr();
+        var target = isStr ? 0 : p.weeklyAerobicMin / 7;
+        var days = [], maxV = Math.max(30, target * 1.25), total = 0, times = 0;
+        var sum = 0, n = 0, hasToday = false, postTotal = 0;
+        for (var i = exChartRange - 1; i >= 0; i--) {
+          var ds = shiftDate(activeDate, -i), det = computeDayScoreDetail(ds);
+          var log = state.dailyLogs[ds], strMin = 0, postAer = 0, postStr = 0;
+          ((log && log.exercises) || []).forEach(function (e) {
+            if (!e || e.deletedAt) return;
+            var min = Number(e.minutes) || 0;
+            if (e.type === "strength") { strMin += min; if (e.postMeal) postStr += min; }
+            else if (e.type === "aerobic" && e.postMeal) postAer += min;
+          });
+          var val = isStr ? strMin : det.aerobicMin, post = isStr ? postStr : postAer;
+          if (val * 1.1 > maxV) maxV = val * 1.1;
+          total += val; postTotal += post; times += det.strengthCount;
+          // 平均：今天還沒過完，不計入；有紀錄但沒運動的日子算 0 分，完全沒有紀錄的日子不計入
+          if (ds >= today) hasToday = true;
+          else if (det.hasData) { sum += val; n++; }
+          days.push({ date: ds, val: val, post: post, postAer: postAer, postStr: postStr, aerobic: det.aerobicMin, strMin: strMin, times: det.strengthCount, hasData: det.hasData });
         }
-        var G = chartGeom(box, "", 4, 120, 54, 1);
+        var G = chartGeom(box, String(Math.round(maxV)), days.length, 130, 34);
         var yFor = function (v) { return G.pT + ((maxV - v) / Math.max(1, maxV)) * G.plotH; };
 
         var svg = G.open;
-        svg += chartLine(G, yFor(target), "--primary") + chartLegend(G, 0, "--primary", "有氧目標 " + target + "分");
-        weeks.forEach(function (wk, i) {
-          var cx = G.x(i);
-          var bh = wk.aerobic > 0 ? Math.max(5, (wk.aerobic / Math.max(1, maxV)) * G.plotH) : 4;
-          var by = G.pT + G.plotH - bh;
-          svg += chartRect(cx - G.barW / 2, by, G.barW, bh, wk.aerobic >= target ? "--green" : "--primary", 6);
-          svg += chartText(cx, by - 5, "middle", "--text", wk.aerobic + "分", 800);
-          svg += chartText(cx, G.H - 8 - G.f * 1.25, "middle", "--text-soft", wk.label, 700);
-          svg += chartText(cx, G.H - 6, "middle", "--muted", "肌力" + wk.strength + "次");
+        if (!isStr) svg += chartLine(G, yFor(target), "--primary") + chartLegend(G, 0, "--primary", "目標 每天約 " + Math.round(target) + "分");
+        svg += chartText(G.pL - 5, G.pT + G.f * 0.35, "end", "--muted", Math.round(maxV)) + chartText(G.pL - 5, G.pT + G.plotH, "end", "--muted", "0");
+        days.forEach(function (x, idx) {
+          var cx = G.x(idx);
+          var bh = x.val > 0 ? Math.max(4, (x.val / Math.max(1, maxV)) * G.plotH) : 3;
+          svg += '<g style="cursor:pointer;" data-action="select-ex-bar" data-date="' + x.date + '">';
+          if (selectedExBarDate === x.date) svg += chartRect(cx - G.colW / 2 + 1, G.pT, G.colW - 2, G.plotH, "--sel-tint", 4);
+          var bx = cx - G.barW / 2, bot = G.pT + G.plotH;
+          if (x.val <= 0) svg += chartRect(bx, bot - bh, G.barW, bh, "--track", 4);
+          else {
+            // 淺色畫整根（先墊底色，避免目標虛線透出來），深色的餐後部分從底部往上疊
+            if (x.post < x.val) svg += chartRect(bx, bot - bh, G.barW, bh, "--surface-2", 4) + '<g class="bar-other" opacity="0.45">' + chartRect(bx, bot - bh, G.barW, bh, "--primary", 4) + '</g>';
+            if (x.post > 0) { var ph = Math.max(4, bh * x.post / x.val); svg += '<g class="bar-post">' + chartRect(bx, bot - ph, G.barW, ph, "--primary", 4) + '</g>'; }
+          }
+          svg += '<rect x="' + (cx - G.colW / 2) + '" y="' + G.pT + '" width="' + G.colW + '" height="' + G.plotH + '" fill="transparent"/>';
+          if (G.showLabel(idx)) svg += chartText(cx, G.H - 6, "middle", "--muted", x.date.slice(5));
+          svg += '</g>';
         });
+        if (n) svg += chartAvgLine(G, yFor(sum / n));
         svg += '</svg>';
         box.innerHTML = svg;
+
+        setText("ex-trend-summary", isStr
+          ? "共 " + times + " 次｜每週目標 " + p.weeklyStrengthDays + " 次"
+          : "共 " + total + " 分｜每週目標 " + p.weeklyAerobicMin + " 分");
+        setText("ex-post-sum", "餐後 " + postTotal + " 分");
+        setText("ex-other-sum", "其他 " + (total - postTotal) + " 分");
+        setText("ex-avg-val", "平均每天 " + (n ? Math.round(sum / n) + " 分" : "—"));
+        setText("ex-avg-note", (n ? n + " 天有紀錄" : "還沒有可計算的日子") + (hasToday ? "，不含今天" : ""));
+        var m = selectedExBarDate ? days.find(function (x) { return x.date === selectedExBarDate; }) : null;
+        setText("ex-chart-detail", m
+          ? m.date + "｜" + (m.aerobic || m.times ? "有氧 " + m.aerobic + " 分" + (m.postAer ? "（餐後 " + m.postAer + " 分）" : "") + "｜肌力 " + (m.times ? m.times + " 次 " + m.strMin + " 分" + (m.postStr ? "（餐後 " + m.postStr + " 分）" : "") : "0 次") : (m.hasData ? "這天沒有運動" : "當日尚無紀錄"))
+          : (total || times ? "點擊長條可查看該日運動" : "這段期間沒有" + (isStr ? "肌力訓練" : "有氧運動") + "紀錄"));
       }
 
       function renderDisplaySettings() {
@@ -5571,15 +5676,17 @@
       }
 
       function openClinicModal() {
-        var today = todayStr(), validDays = 0, sumScore = 0, sumCarb = 0, sumAer = 0, sumStr = 0;
-        var naDays = 0, naPartial = 0, sumNa = 0; // v2.7.0：只計有鈉資料的日子
+        var today = todayStr(), validDays = 0, scoreDays = 0, sumScore = 0, dietDays = [], naDays = [], sumAer = 0, sumStr = 0;
         for (var i = 0; i < 90; i++) {
           var ds = shiftDate(today, -i);
           var d = computeDayScoreDetail(ds);
-          if (d.hasData) { validDays++; sumScore += d.total; sumCarb += d.carbs; }
-          if (d.sodiumKnown) { naDays++; sumNa += d.sodium; if (d.sodiumMissing) naPartial++; }
+          if (d.hasData) { validDays++; if (ds < today) { scoreDays++; sumScore += d.total; } }
+          dietDays.push({ date: ds, det: d });
+          naDays.push({ date: ds, val: d.sodium, det: d });
           sumAer += d.aerobicMin; sumStr += d.strengthCount;
         }
+        var avgOf = function (k) { return dietAverage(dietDays.map(function (x) { return { date: x.date, val: Number(x.det[k]) || 0, det: x.det }; }), false); };
+        var carbAvg = avgOf("carbs"), kcalAvg = avgOf("calories"), protAvg = avgOf("protein"), naAvg = dietAverage(naDays, true); // 與「每日營養趨勢」相同的算法，不含今天
         var activeHm = (state.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; })
           .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 5);
         var hmHtml = activeHm.length
@@ -5593,10 +5700,13 @@
         setHtml("clinic-body",
           "<div class='advice-box'><strong>📊 近 90 天生活型態執行摘要</strong><br>" +
           "有效紀錄天數：<strong>" + validDays + "</strong> 天<br>" +
-          "平均控糖評分：<strong>" + (validDays ? Math.round(sumScore / validDays) : "—") + "</strong> 分<br>" +
-          "平均每日淨碳水：<strong>" + (validDays ? fmtNum(sumCarb / validDays) : "—") + "</strong> g（目標 " + state.profile.targetCarbs + "g）<br>" +
-          "平均每日鈉：<strong>" + (naDays ? Math.round(sumNa / naDays) : "—") + "</strong> mg（上限 " + state.profile.targetSodium + "mg" +
-          (naDays ? "；有資料 " + naDays + " 天" + (naPartial ? "，其中 " + naPartial + " 天有餐點未填，實際會更高" : "") : "；尚無資料") + "）<br>" +
+          "以下平均都不含今天，" + (carbAvg.n ? "飲食以有紀錄的 <strong>" + carbAvg.n + "</strong> 天計算" : "目前還沒有可計算的飲食紀錄") + "<br>" +
+          "平均控糖評分：<strong>" + (scoreDays ? Math.round(sumScore / scoreDays) : "—") + "</strong> 分<br>" +
+          "平均每日淨碳水：<strong>" + (carbAvg.n ? fmtNum(carbAvg.val) : "—") + "</strong> g（目標 " + state.profile.targetCarbs + "g）<br>" +
+          "平均每日熱量：<strong>" + (kcalAvg.n ? Math.round(kcalAvg.val) : "—") + "</strong> kcal（目標 " + state.profile.targetCalories + " kcal）<br>" +
+          "平均每日蛋白質：<strong>" + (protAvg.n ? fmtNum(protAvg.val) : "—") + "</strong> g（目標 " + state.profile.targetProtein + "g）<br>" +
+          "平均每日鈉：<strong>" + (naAvg.n ? Math.round(naAvg.val) : "—") + "</strong> mg（上限 " + state.profile.targetSodium + "mg" +
+          (naAvg.n ? "；有資料 " + naAvg.n + " 天" + (naAvg.partial ? "，其中 " + naAvg.partial + " 天有餐點未填，實際會更高" : "") : "；尚無可計算的日子") + "）<br>" +
           "累計有氧運動：<strong>" + sumAer + "</strong> 分鐘｜肌力訓練 <strong>" + sumStr + "</strong> 次</div>" +
           "<div class='advice-box'><strong>🩸 近期檢驗與體態紀錄</strong>" + hmHtml + "</div>");
         openModal("modal-clinic");
@@ -5917,6 +6027,12 @@
             el.parentElement.querySelectorAll(".pill").forEach(function (b) { b.classList.toggle("active", b === el); });
             renderDietChart(); return;
           }
+          if (act === "ex-metric" || act === "ex-trend-range") {
+            if (act === "ex-metric") exChartMetric = el.dataset.metric; else exChartRange = Number(el.dataset.range) || 7;
+            el.parentElement.querySelectorAll(".pill").forEach(function (b) { b.classList.toggle("active", b === el); });
+            renderExerciseChart(); return;
+          }
+          if (act === "select-ex-bar") { selectedExBarDate = el.dataset.date; renderExerciseChart(); return; }
           if (act === "select-diet-bar") { selectedDietBarDate = el.dataset.date; renderDietChart(); return; }
           if (act === "apply-ex-preset") {
             var ep = (state.exercisePresets.items || []).find(function (x) { return x.id === el.dataset.epId; });
