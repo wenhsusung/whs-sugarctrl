@@ -113,10 +113,13 @@
           l2.rel = "icon"; l2.type = "image/png"; l2.href = png192;
           document.head.appendChild(l2);
         }
+        // v2.10.6：manifest 是 blob 網址，相對路徑無效，啟動網址要用本頁的完整網址（去掉 ?v= 與 #）
+        var pageUrl = location.href.split("#")[0].split("?")[0];
         var manifest = {
           name: "穩糖生活 — 糖尿病前期控糖追蹤 PWA",
           short_name: "穩糖生活",
-          start_url: "./",
+          start_url: pageUrl,
+          scope: pageUrl.replace(/[^\/]*$/, ""),
           display: "standalone",
           background_color: "#f1f5f9",
           theme_color: "#0f5c52",
@@ -642,6 +645,9 @@
       background: var(--surface-2); border: 1px solid var(--border);
       margin-bottom: 6px; font-size: var(--t13); font-weight: 600; cursor: pointer;
     }
+    .health-tip { padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: var(--t13_5); line-height: 1.6; color: var(--text-soft); }
+    .health-tip:first-child { border-top: 0; padding-top: 0; }
+    .health-tip strong { display: block; color: var(--text); }
     .check-row input[type="checkbox"] {
       width: 18px; height: 18px; accent-color: var(--primary); flex-shrink: 0; margin: 0;
     }
@@ -1106,7 +1112,7 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.10.5</span>
+      <span id="header-ver" class="ver-pill">v2.11.0</span>
     </div>
   </header>
 
@@ -1148,11 +1154,11 @@
       <!-- ==================== TAB 1: 今日總覽 ==================== -->
       <section id="view-dashboard" class="view active ipad-grid">
         <div id="notice-full" class="disclaimer span-full">
-          🩺 <strong>健康聲明</strong>：本工具僅供糖尿病前期（HbA1c 5.7%–6.4%）健康生活型態自我管理，不取代醫師診斷與治療。
+          🩺 <strong>健康聲明</strong>：本工具僅供糖尿病前期（HbA1c 5.7%–6.4%）健康生活型態自我管理，不取代醫師診斷與治療。<span id="notice-health"></span>
           <div style="text-align:right;margin-top:6px;"><button type="button" class="btn btn-sm btn-soft" data-action="notice-ok">✓ 知道了，縮成一行</button></div>
         </div>
         <button type="button" id="notice-mini" class="notice-mini span-full" data-action="notice-show" style="display:none;">
-          <span>🩺 本工具不取代醫師診斷與治療</span><span aria-hidden="true">▾</span>
+          <span id="notice-mini-text">🩺 本工具不取代醫師診斷與治療</span><span aria-hidden="true">▾</span>
         </button>
         <div id="clinical-alert" class="alert-card span-full" style="display:none;"></div>
 
@@ -1440,7 +1446,9 @@
             <button type="button" class="btn btn-xs btn-soft" data-action="goal-preset" data-preset="strict">嚴格控糖</button>
             <button type="button" class="btn btn-xs btn-soft" data-action="goal-preset" data-preset="standard">標準逆轉</button>
             <button type="button" class="btn btn-xs btn-soft" data-action="goal-preset" data-preset="gentle">溫和起步</button>
+            <button type="button" class="btn btn-xs" data-action="open-health">🩺 健康狀況</button>
           </div>
+          <div id="goal-health-note" class="alert-card" style="display:none;"></div>
           <form id="profile-form">
             <div class="form-grid">
               <div class="form-group"><label>基準 HbA1c (%)</label><input type="number" id="goal-hba1c" step="0.1" min="4" max="12" required /></div>
@@ -1594,7 +1602,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.10.5</strong> • Local-First Offline PWA<br>
+            穩糖生活 <strong>v2.11.0</strong> • Local-First Offline PWA<br>
             標示「約」的內建餐點鈉含量，依衛生福利部食品藥物管理署「食品營養成分資料集」（2026-10-05）換算，採政府資料開放授權條款－第1版
           </div>
                     </div>
@@ -1774,7 +1782,14 @@
         <input type="hidden" id="ef-id" />
         <details id="ef-label-box" class="label-box">
           <summary>🏷️ 從營養標示自動填入（免打字、不需網路）</summary>
-          <div class="label-howto">
+          <div class="label-howto" id="ef-howto-android" style="display:none;">
+            <ol>
+              <li>用<strong>「Google 智慧鏡頭」</strong>對準營養標示，選取全部文字並<strong>複製</strong>，再回來點飲食頁的<strong>「🏷️ 掃標示」</strong>，會自動讀取剪貼簿並填入（瀏覽器詢問剪貼簿權限時請允許）。</li>
+              <li>也可以複製文字後，再按下方<strong>「📋 貼上」</strong>。</li>
+            </ol>
+            讀到數字後會自動填入下方欄位，<strong>請核對後再儲存</strong>。
+          </div>
+          <div class="label-howto" id="ef-howto-ios">
             <ol>
               <li>在「相機」App 對準營養標示，點右下角<strong>「原況文字」</strong>圖示 →<strong>「拷貝全部」</strong>，再回來點飲食頁的<strong>「🏷️ 掃標示」</strong>，會自動讀取剪貼簿並填入（出現「貼上」泡泡時點一下）。</li>
               <li>也可以在「照片」App 長按標示文字 →「全選」→「拷貝」，再按下方<strong>「📋 貼上」</strong>；或點輸入框 →「自動填寫」→「掃描文字」直接掃描。</li>
@@ -2048,6 +2063,16 @@
   </div>
 
   <!-- 10. 共用確認視窗（取代 confirm） -->
+  <div id="modal-health" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="health-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="health-title">🩺 健康狀況</h2>
+        <button type="button" class="close-x" data-action="close-modal" data-modal="modal-health" aria-label="關閉">✕</button>
+      </div>
+      <div id="health-body"></div>
+    </div>
+  </div>
+
   <div id="modal-confirm" class="modal-backdrop" data-backdrop="modal-confirm">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -2085,7 +2110,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.10.5";
+      var APP_VERSION = "v2.11.0";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2188,6 +2213,7 @@
       function showToast(msg) {
         var t = $id("toast");
         if (!t) return;
+        if (demoNotice) { demoNotice = false; msg += "，範例資料已自動移除"; }
         t.textContent = msg;
         t.classList.add("show");
         clearTimeout(toastTimer);
@@ -2198,6 +2224,8 @@
       // v2.10.4：從趨勢圖開啟明細，關閉後回到原本的日期與畫面位置；中途改看別天就不跳回
       var ddReturn = null;
       function dismissModal(id) {
+        // 沒回答就關掉：記下已問過，下次不再跳出（可從「控糖目標」再開）
+        if (id === "modal-health" && $id(id).classList.contains("open") && !readHealth()) saveHealth([], true);
         closeModal(id);
         if (id !== "modal-day-detail" || !ddReturn) return;
         var r = ddReturn; ddReturn = null;
@@ -2844,6 +2872,59 @@
         return hasLogs || hasHm || hasCf || (ds.profile && ds.profile.updatedAt > 0);
       }
 
+      // ==================== v2.10.6：範例資料自動移除 ====================
+      // 只認沒動過的範例（id 為 demo_ 開頭且 updatedAt 為 1）；使用者改過的範例視為自己的紀錄，一律保留
+      function isDemoRec(r) { return Boolean(r && String(r.id).indexOf("demo_") === 0 && !r.deletedAt && (Number(r.updatedAt) || 0) <= 1); }
+      function scanDemo(ds) {
+        var out = { demo: false, own: false };
+        var see = function (r) { if (isDemoRec(r)) out.demo = true; else if (r && !r.deletedAt) out.own = true; };
+        Object.keys((ds && ds.dailyLogs) || {}).forEach(function (k) {
+          var day = ds.dailyLogs[k];
+          (day.exercises || []).forEach(see);
+          Object.keys(day.meals || {}).forEach(function (m) {
+            (day.meals[m].items || []).forEach(see);
+            if ((Number(day.meals[m].checksUpdatedAt) || 0) > 1) out.own = true;
+          });
+        });
+        ((ds && ds.healthMetrics) || []).forEach(see);
+        return out;
+      }
+      function isDemoOnly(ds) { var s = scanDemo(ds); return s.demo && !s.own; }
+      // 直接修改傳入的資料：拿掉範例，留下自己的紀錄；目標、權重、自訂餐點與偏好都不動
+      function removeDemo(ds) {
+        var keep = function (r) { return !isDemoRec(r); };
+        Object.keys(ds.dailyLogs).forEach(function (k) {
+          var day = ds.dailyLogs[k], used = false;
+          day.exercises = (day.exercises || []).filter(keep);
+          if (day.exercises.length) used = true;
+          Object.keys(day.meals || {}).forEach(function (m) {
+            var meal = day.meals[m];
+            meal.items = (meal.items || []).filter(keep);
+            if ((Number(meal.checksUpdatedAt) || 0) <= 1) { meal.checks = {}; meal.checksUpdatedAt = 0; }
+            if (meal.items.length || meal.checksUpdatedAt) used = true;
+          });
+          if (!used) delete ds.dailyLogs[k];
+        });
+        ds.healthMetrics = (ds.healthMetrics || []).filter(keep);
+        return ds;
+      }
+      // 同步、匯入用：整份都只有範例時，交出不含範例的副本，範例不會進雲端
+      function withoutDemo(ds) {
+        if (!ds || !isDemoOnly(ds)) return ds;
+        return removeDemo(normalizeDataset(JSON.parse(JSON.stringify(ds))));
+      }
+      function mergeForSync(local, remote) {
+        // 沒有範例時要傳原始資料：mergeDatasets 靠原始欄位判斷雲端是不是舊版寫的（例如沒有鈉上限）
+        return mergeDatasets(cleanRaw(local), cleanRaw(remote));
+      }
+      function cleanRaw(raw) {
+        if (!raw) return raw;
+        var n = normalizeDataset(raw);
+        return isDemoOnly(n) ? withoutDemo(n) : raw;
+      }
+      var demoOnlyBefore = false; // 上次存檔時是否只有範例；已混有真實紀錄的舊資料不會自動刪除
+      var demoNotice = false;
+
       function buildDemoDataset() {
         var t0 = todayStr(), t1 = shiftDate(t0, -1), t2 = shiftDate(t0, -2);
         var d0 = emptyDayLog(t0);
@@ -2884,6 +2965,11 @@
       }
 
       async function saveState() {
+        // v2.10.6：在範例上記下第一筆自己的紀錄時，移除範例
+        if (demoOnlyBefore && scanDemo(state).own) {
+          removeDemo(state); state.isPristineDemo = false; demoNotice = true;
+        }
+        demoOnlyBefore = isDemoOnly(state);
         try { localStorage.setItem(LS_STATE_KEY, JSON.stringify(state)); } catch (e) {}
         if (idbInst) await idbPutKv(idbInst, "dataset_v2", state);
       }
@@ -2948,6 +3034,9 @@
           await saveState();
         } else if (candidates.length) {
           state = candidates[0];
+          // v2.10.6：舊版只記過一筆時，「仍是範例」的標記沒有更新，在這裡補正，避免同步時被當成範例丟掉
+          if (state.isPristineDemo && scanDemo(state).own) { removeDemo(state); state.isPristineDemo = false; await saveState(); }
+          demoOnlyBefore = isDemoOnly(state);
         } else {
           state = buildDemoDataset();
           await saveState();
@@ -3189,6 +3278,90 @@
         var seen = false; try { seen = localStorage.getItem(NOTICE_KEY) === "1"; } catch (e) {}
         if ($id("notice-full")) $id("notice-full").style.display = seen ? "none" : "";
         if ($id("notice-mini")) $id("notice-mini").style.display = seen ? "" : "none";
+        renderHealthNotes();
+      }
+
+      // ==================== v2.11.0：第一次開啟時的健康狀況詢問 ====================
+      // 答案只存在這台裝置：不放進 state，所以不會進同步檔、JSON 備份或配對碼
+      var HEALTH_KEY = "steady_sugar_health_v1";
+      var HEALTH_ITEMS = [
+        { id: "dm", label: "已確診糖尿病，或糖化血色素 6.5% 以上", short: "糖尿病",
+          tip: "這個 App 是為糖尿病前期設計的。請填入醫師或營養師給您的目標，也不要自行減藥或停藥。還沒給醫師看過的人，請先就醫確認。" },
+        { id: "med", label: "正在使用胰島素或降血糖藥", short: "使用降血糖藥物",
+          tip: "減少碳水或增加運動，可能引起低血糖（70 mg/dL 以下），調整前請先問醫師。出現發抖、冒冷汗、心跳加快或頭暈時，請先處理低血糖，不要為了分數忍著不吃。" },
+        { id: "preg", label: "懷孕、備孕或哺乳中", short: "懷孕、備孕或哺乳",
+          tip: "這段期間的營養需求不同，請不要用預設目標限制碳水或熱量，先和醫師或營養師討論。" },
+        { id: "chronic", label: "有腎臟病、心臟病或高血壓", short: "腎臟病、心臟病或高血壓",
+          tip: "適合的蛋白質、鈉和運動量因人而異，App 的預設值可能不適合您，請以醫師給的數字為準。" },
+        { id: "teen", label: "未滿 18 歲", short: "未滿 18 歲",
+          tip: "成長期需要足夠的熱量和營養。請和家長一起，先請醫師或營養師評估，再決定要不要設定目標。" },
+        { id: "ed", label: "體重過輕，或曾有飲食失調", short: "體重過輕或曾有飲食失調",
+          tip: "計算熱量和評分可能帶來壓力，或讓您吃得更少。請先和醫師或營養師討論，覺得不舒服時就停止使用。" }
+      ];
+      function readHealth() {
+        try {
+          var h = JSON.parse(localStorage.getItem(HEALTH_KEY) || "null");
+          return h && Array.isArray(h.items) ? h : null;
+        } catch (e) { return null; }
+      }
+      function saveHealth(ids, skipped) {
+        try { localStorage.setItem(HEALTH_KEY, JSON.stringify({ items: ids, skipped: Boolean(skipped) })); } catch (e) {}
+        renderHealthNotes();
+      }
+      function healthFlags() {
+        var h = readHealth();
+        return h ? HEALTH_ITEMS.filter(function (x) { return h.items.indexOf(x.id) >= 0; }) : [];
+      }
+      function healthNames() { return healthFlags().map(function (x) { return x.short; }).join("、"); }
+      function renderHealthNotes() {
+        var on = healthFlags().length > 0, box = $id("goal-health-note");
+        if (box) {
+          box.style.display = on ? "" : "none";
+          setHtml("goal-health-note", on ? "您勾選了：" + escHtml(healthNames()) + "。<strong>請填入醫師或營養師給您的目標</strong>，不要直接套用上面的方案。" : "");
+        }
+        setText("notice-health", on ? "依您勾選的健康狀況，預設目標可能不適合您，請先和醫師討論。" : "");
+        setText("notice-mini-text", on ? "🩺 預設目標可能不適合您，請先問醫師" : "🩺 本工具不取代醫師診斷與治療");
+      }
+      function openHealthModal() {
+        var h = readHealth(), picked = h ? h.items : [];
+        setText("health-title", "🩺 使用前，先確認健康狀況");
+        setHtml("health-body",
+          '<div style="font-size:var(--t13_5);color:var(--text-soft);line-height:1.6;margin-bottom:10px;">以下有沒有符合您的情況？可以複選。</div>' +
+          HEALTH_ITEMS.map(function (x) {
+            return '<label class="check-row"><input type="checkbox" data-health="' + x.id + '"' + (picked.indexOf(x.id) >= 0 ? " checked" : "") + ' /> <span>' + escHtml(x.label) + '</span></label>';
+          }).join("") +
+          '<div class="opt-note" style="margin:8px 0 12px;">答案只存在這台裝置，不會同步或上傳。</div>' +
+          '<button type="button" id="health-next" class="btn btn-primary btn-block" data-action="health-next"></button>');
+        updateHealthNext();
+        openModal("modal-health");
+        var sheet = document.querySelector("#modal-health .modal-sheet"); if (sheet) sheet.scrollTop = 0;
+      }
+      function pickedHealth() {
+        return Array.prototype.map.call(document.querySelectorAll("#health-body input[data-health]:checked"), function (c) { return c.dataset.health; });
+      }
+      function updateHealthNext() { setText("health-next", pickedHealth().length ? "下一步" : "以上都沒有"); }
+      function showHealthTips() {
+        var list = healthFlags();
+        setText("health-title", list.length ? "🩺 開始前請注意" : "🩺 可以開始了");
+        setHtml("health-body", (list.length
+          ? list.map(function (x) { return '<div class="health-tip"><strong>' + escHtml(x.short) + '</strong>' + escHtml(x.tip) + '</div>'; }).join("")
+          : '<div class="health-tip">預設目標是給糖尿病前期的一般參考值，可以再依自己的狀況調整。不確定自己的血糖狀況時，請先做檢查。之後狀況有變，可以到「🎯 控糖目標」點「🩺 健康狀況」修改。</div>') +
+          '<div style="display:flex;gap:8px;margin-top:12px;">' +
+          '<button type="button" class="btn" style="flex:1;" data-action="health-goals">🎯 設定目標</button>' +
+          '<button type="button" class="btn btn-primary" style="flex:1;" data-action="close-modal" data-modal="modal-health">我知道了</button></div>');
+        var sheet = document.querySelector("#modal-health .modal-sheet"); if (sheet) sheet.scrollTop = 0;
+      }
+      // 只問新使用者：畫面上還是範例、沒設定同步、也還沒回答過
+      function maybeAskHealth() {
+        if (!readHealth() && !isGhConfigured() && isDemoOnly(state)) openHealthModal();
+      }
+      function applyGoalPreset(gp) {
+        if ($id("goal-carbs")) $id("goal-carbs").value = gp.targetCarbs;
+        if ($id("goal-kcal")) $id("goal-kcal").value = gp.targetCalories;
+        if ($id("goal-protein")) $id("goal-protein").value = gp.targetProtein;
+        if ($id("goal-aerobic")) $id("goal-aerobic").value = gp.weeklyAerobicMin;
+        if ($id("goal-strength")) $id("goal-strength").value = gp.weeklyStrengthDays;
+        showToast("已帶入預設方案，請按「💾 儲存目標設定」");
       }
 
       // ---- v2.10.0：建議文字。只推薦放得進剩餘額度的食物，並看整天的狀況 ----
@@ -4316,6 +4489,7 @@
         setHtml("ef-label-result", '<div class="label-note">💡 ' + escHtml(msg) + '</div>');
       }
 
+      var IS_ANDROID = /Android/i.test(navigator.userAgent || "");
       function autoPasteLabelOnOpen() {
         var ta = $id("ef-label-text");
         function focusTa() { if (ta) ta.focus(); }
@@ -4325,13 +4499,13 @@
           if (navigator.clipboard && navigator.clipboard.readText) pr = navigator.clipboard.readText();
         } catch (e) { pr = null; }
         if (!pr || typeof pr.then !== "function") { setTimeout(focusTa, 80); return; }
-        labelHint("正在讀取剪貼簿…（如果出現「貼上」泡泡，請點一下）");
+        labelHint(IS_ANDROID ? "正在讀取剪貼簿…（如果瀏覽器詢問權限，請允許）" : "正在讀取剪貼簿…（如果出現「貼上」泡泡，請點一下）");
         pr.then(function (txt) {
           var modal = $id("modal-edit-food");
           if (!modal || !modal.classList.contains("open") || !ta) return;
           if (ta.value.trim()) return; // 使用者已自行輸入或掃描，不覆蓋
           txt = String(txt || "");
-          if (!txt.trim()) { labelHint("剪貼簿沒有文字。請先在「相機」App 拷貝營養標示，或在下方掃描、貼上。"); focusTa(); return; }
+          if (!txt.trim()) { labelHint("剪貼簿沒有文字。請先" + (IS_ANDROID ? "用「Google 智慧鏡頭」複製" : "在「相機」App 拷貝") + "營養標示，或在下方掃描、貼上。"); focusTa(); return; }
           if (labelLastSavedText && txt.trim() === labelLastSavedText) {
             labelHint("剪貼簿裡還是剛才存過的標示。請先拷貝新的標示；若確定要再用一次，請按「📋 貼上」。");
             return;
@@ -4987,7 +5161,11 @@
       }
 
       function markDirty() {
-        state.isPristineDemo = false;
+        if (state.isPristineDemo) { state.isPristineDemo = false; saveState(); }
+        if (demoNotice) setTimeout(function () {
+          renderAll();
+          if (demoNotice) { demoNotice = false; showToast("範例資料已自動移除"); }
+        }, 0);
         localEditSeq++;
         if (!isGhConfigured()) { updateSyncUI(); return; }
         if (!ghCfg.pendingChanges) { ghCfg.pendingChanges = true; saveGhCfg(); }
@@ -5034,12 +5212,13 @@
             finishSync(meta.sha, seq, ghCfg.pendingChanges);
           } else {
             var remote = await ghFetchFile(meta);
-            var merged = mergeDatasets(state, remote.data);
+            var merged = mergeForSync(state, remote.data);
             merged.isPristineDemo = false;
             var mergedTxt = canonicalJson(merged);
             var changed = state.isPristineDemo || mergedTxt !== canonicalJson(normalizeDataset(state));
-            var differs = mergedTxt !== canonicalJson(normalizeDataset(remote.data));
-            if (changed) { state = merged; await saveState(); }
+            // 舊版可能已把範例傳上雲端：只差在範例時不提示待上傳，等下次真正上傳再清掉
+            var differs = mergedTxt !== canonicalJson(normalizeDataset(cleanRaw(remote.data)));
+            if (changed) { state = merged; demoOnlyBefore = false; await saveState(); }
             finishSync(meta.sha, seq, differs);
             if (changed) { renderAll(); showToast("✓ 已下載雲端的更新資料"); }
           }
@@ -5074,7 +5253,7 @@
         if (exitPack && exitPack.seq === localEditSeq && exitPack.base === ghCfg.baseSha) return exitPack;
         var seq = localEditSeq, base = ghCfg.baseSha;
         try {
-          var body = await ghBuildPutBody(state, base);
+          var body = await ghBuildPutBody(withoutDemo(state), base);
           if (seq !== localEditSeq || base !== ghCfg.baseSha) return null; // 期間又有變更，由下一次編輯重新準備
           exitPack = { seq: seq, base: base, body: body };
           return exitPack;
@@ -5279,12 +5458,12 @@
                 remote = await ghFetchFile();
               }
 
-              var merged = forceOverwrite ? normalizeDataset(state) : mergeDatasets(state, remote.data);
+              var merged = forceOverwrite ? normalizeDataset(withoutDemo(state)) : mergeForSync(state, remote.data);
               merged.isPristineDemo = false;
               // v2.1.3：合併結果與雲端內容完全相同（且雲端已是最新格式）時不上傳，避免每次開啟 App 都產生新版本
               var needUpload = forceOverwrite || !remote.exists || remote.needsRewrite ||
                 canonicalJson(merged) !== canonicalJson(normalizeDataset(remote.data));
-              state = merged;
+              state = merged; demoOnlyBefore = false;
               await saveState();
               var newSha = needUpload ? await ghPutFile(state, remote.sha) : remote.sha;
 
@@ -6261,13 +6440,15 @@
           if (act === "goal-preset") {
             var gp = GOAL_PRESETS[el.dataset.preset];
             if (!gp) return;
-            if ($id("goal-carbs")) $id("goal-carbs").value = gp.targetCarbs;
-            if ($id("goal-kcal")) $id("goal-kcal").value = gp.targetCalories;
-            if ($id("goal-protein")) $id("goal-protein").value = gp.targetProtein;
-            if ($id("goal-aerobic")) $id("goal-aerobic").value = gp.weeklyAerobicMin;
-            if ($id("goal-strength")) $id("goal-strength").value = gp.weeklyStrengthDays;
-            showToast("已帶入預設方案，請按「💾 儲存目標設定」"); return;
+            if (healthFlags().length) {
+              askConfirm("這組方案可能不適合您", "您勾選了：" + escHtml(healthNames()) + "。<br>這些數字是給糖尿病前期的一般參考。<strong>已經和醫師或營養師討論過了嗎？</strong>", "已討論，帶入", function () { applyGoalPreset(gp); });
+              return;
+            }
+            applyGoalPreset(gp); return;
           }
+          if (act === "open-health") { openHealthModal(); return; }
+          if (act === "health-next") { saveHealth(pickedHealth()); showHealthTips(); return; }
+          if (act === "health-goals") { closeModal("modal-health"); openSettingsFold("card-goals"); return; }
           if (act === "sw-preset") {
             var sp = SCORE_WEIGHT_PRESETS[el.dataset.preset];
             if (!sp) return;
@@ -6294,10 +6475,11 @@
             checkRepoUsage(false); return;
           }
           if (act === "force-push") {
-            var logCount = Object.keys(state.dailyLogs || {}).length;
-            var hmCount = (state.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; }).length;
+            var own = withoutDemo(state); // 範例不算在內，避免用範例蓋掉雲端
+            var logCount = Object.keys(own.dailyLogs || {}).length;
+            var hmCount = (own.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; }).length;
             var warnHtml = (logCount === 0 && hmCount === 0)
-              ? "<div class='alert-card' style='margin:0 0 10px;'>🚨 <strong>高風險空資料警告</strong>：本機目前有 <strong>0 天日誌</strong> 與 <strong>0 筆檢驗紀錄</strong>！此時覆蓋雲端會清空 GitHub 上所有的歷史健康紀錄。若您是要還原雲端資料，請改按「🔄 立即雙向同步」。</div>確定仍要以空白本機覆蓋雲端嗎？"
+              ? "<div class='alert-card' style='margin:0 0 10px;'>🚨 <strong>高風險空資料警告</strong>：本機目前有 <strong>0 天日誌</strong> 與 <strong>0 筆檢驗紀錄</strong>！此時覆蓋雲端會清空 GitHub 上所有的歷史健康紀錄。若您是要還原雲端資料，請改按「🔄 立即上傳／同步」。</div>確定仍要以空白本機覆蓋雲端嗎？"
               : "確定要用目前這台裝置的資料（" + logCount + " 天日誌、" + hmCount + " 筆檢驗）重新加密並覆蓋雲端檔案嗎？";
             askConfirm("⚠️ 以本機覆蓋雲端", warnHtml, "確定覆蓋雲端", function () { syncWithGitHub(true); }, true);
             return;
@@ -6345,7 +6527,8 @@
           if (act === "exec-import") {
             if (!pendingImportData) return;
             var mode = el.dataset.mode;
-            state = mode === "merge" ? mergeDatasets(state, pendingImportData) : normalizeDataset(pendingImportData);
+            state = mode === "merge" ? mergeForSync(state, pendingImportData) : normalizeDataset(pendingImportData);
+            demoOnlyBefore = false;
             state.isPristineDemo = false;
             pendingImportData = null;
             closeModal("modal-import-mode");
@@ -6366,6 +6549,7 @@
             askConfirm("清空所有本機資料", "確定要清除所有飲食、運動與檢驗紀錄嗎？（建議先匯出 JSON 備份）", "確定清空", async function () {
               state = normalizeDataset({ profile: Object.assign({}, DEFAULT_PROFILE), scoreWeights: Object.assign({}, DEFAULT_SCORE_WEIGHTS), clearedByUser: true, isPristineDemo: false });
               resetSyncBase();
+              try { localStorage.removeItem(HEALTH_KEY); } catch (e) {}
               await saveState(); renderAll(); markDirty(); showToast("已清空所有本機資料");
             }, true);
             return;
@@ -6417,6 +6601,7 @@
           if (t.dataset && t.dataset.dupGroup && t.type === "radio") { dupmKeep[t.dataset.dupGroup] = t.value; renderDupFoodsModal(); return; }
           if (t.id === "dup-preset") { updateDupCfgFromUI(true); return; }
           if (t.dataset && t.dataset.staleId) { staleChecked[t.dataset.staleId] = !!t.checked; renderStaleSection(); return; }
+          if (t.dataset && t.dataset.health) { updateHealthNext(); return; }
           if (t.id === "stale-months") {
             try { localStorage.setItem(STALE_CFG_KEY, JSON.stringify({ months: Number(t.value) })); } catch (err) {}
             staleChecked = {}; renderStaleSection(); renderDupBar(); return;
@@ -6644,7 +6829,7 @@
 
         document.addEventListener("keydown", function (e) {
           if (e.key === "Escape") {
-            ["modal-score-detail", "modal-add-food", "modal-edit-food", "modal-restore-foods", "modal-ex-presets", "modal-copy-pairing", "modal-pairing", "modal-clinic", "modal-import-mode", "modal-edit-log", "modal-edit-ex", "modal-day-detail", "modal-confirm"].forEach(function (id) { dismissModal(id); });
+            ["modal-score-detail", "modal-add-food", "modal-edit-food", "modal-restore-foods", "modal-ex-presets", "modal-copy-pairing", "modal-pairing", "modal-clinic", "modal-import-mode", "modal-edit-log", "modal-edit-ex", "modal-day-detail", "modal-health", "modal-confirm"].forEach(function (id) { dismissModal(id); });
           }
         });
 
@@ -6707,6 +6892,7 @@
         }
         loadAndRecoverGhCfg();
         loadRepoStats();
+        if (IS_ANDROID) { $id("ef-howto-ios").style.display = "none"; $id("ef-howto-android").style.display = ""; }
         bindEvents(); // 同步優先綁定事件，再載入資料庫
         await loadAndRecoverState();
         if (migrateLocalPrefsToSync()) { await saveState(); markDirty(); }
@@ -6715,6 +6901,7 @@
         if (isGhConfigured() && ghCfg.pendingChanges) { syncStatus = "dirty"; unsentLeftover = true; updateSyncUI(); }
         if (ghCfg.autoSync !== false) checkRemoteUpdate();
         setupOfflineShell();
+        maybeAskHealth();
       });
 
       // ==================== v2.1.4：離線啟動（Service Worker 快取本頁） ====================
