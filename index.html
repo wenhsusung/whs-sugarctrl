@@ -746,7 +746,8 @@
     .dd-dot.r { background: var(--red); }
     .dd-day.is-selected .dd-dot { box-shadow: 0 0 0 1.5px #ffffff; }
     .dd-cal-legend { font-size: var(--t11); color: var(--muted); margin-top: 6px; text-align: center; }
-    .dd-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .dd-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .dd-sum > .dd-wide { grid-column: 1 / -1; }
     .dd-sum > div { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: var(--t11); color: var(--muted); }
     .dd-sum strong { display: block; font-size: var(--t15); color: var(--text); }
     .dd-section { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
@@ -920,6 +921,7 @@
     .dd-day { height: calc(38px * var(--fs)); }
     .dd-cal-head .date-nav-btn { width: calc(38px * var(--fs)); height: calc(36px * var(--fs)); }
     .prog-track { height: calc(8px * var(--fs)); }
+    .prog-note { font-size: var(--t11_5); color: var(--text-soft); margin-top: 4px; line-height: 1.45; } /* v2.7.0 */
     .weight-controls input[type="number"] { width: calc(72px * var(--fs)); height: calc(38px * var(--fs)); }
     .cleanup-sec-title { flex-wrap: wrap; }
     .cleanup-sec-title select { height: max(30px, var(--tap)); }
@@ -951,7 +953,6 @@
     html[data-fs]:not([data-fs="std"]) .dupm-item, html[data-fs]:not([data-fs="std"]) .dup-box .dup-item { flex-wrap: wrap; }
     html[data-fs]:not([data-fs="std"]) .dupm-item .dupm-info { flex: 1 1 70%; }
     html[data-fs]:not([data-fs="std"]) .dup-box .dup-info { flex: 1 1 100%; }
-    html[data-fs]:not([data-fs="std"]) .dd-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     html[data-fs="xl"] .header-sub, html[data-fs="xxl"] .header-sub { display: none; }
     @media (max-width: 400px) {
       .header-sub { display: none; }
@@ -1021,6 +1022,10 @@
       flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 7px 12px;
       background: var(--amber-bg); color: var(--amber-text); font-size: var(--t13); font-weight: 700; border-bottom: 1px solid var(--border); z-index: 16;
     }
+    .na-fill-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin-bottom: 8px;
+      background: var(--amber-bg); color: var(--amber-text); border-radius: 10px; font-size: var(--t12_5); font-weight: 700;
+    }
     .unsent-actions { display: flex; gap: 6px; margin-left: auto; }
     .sync-how { font-size: var(--t12_5); color: var(--text-soft); line-height: 1.5; margin: 0 0 8px; }
 
@@ -1088,7 +1093,7 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.6.0</span>
+      <span id="header-ver" class="ver-pill">v2.7.2</span>
     </div>
   </header>
 
@@ -1178,6 +1183,11 @@
             <div class="prog-head"><span>🥩 今日蛋白質</span><span id="dash-prot-text">0 / 75 g</span></div>
             <div class="prog-track"><div id="dash-prot-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
           </div>
+          <div class="prog-item">
+            <div class="prog-head"><span>🧂 今日鈉</span><span id="dash-na-text">0 / 2400 mg</span></div>
+            <div class="prog-track"><div id="dash-na-bar" class="prog-fill fill-teal" style="width:0%;"></div></div>
+            <div id="dash-na-note" class="prog-note" style="display:none;"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -1239,6 +1249,13 @@
             <span>排序：</span>
             <button type="button" class="pill" data-action="food-sort" data-sort="freq">🍽️ 常吃優先</button>
             <button type="button" class="pill" data-action="food-sort" data-sort="default">預設順序</button>
+          </div>
+          <div id="na-fill-bar" class="na-fill-bar" style="display:none;">
+            <span id="na-fill-text"></span>
+            <span class="unsent-actions">
+              <button type="button" class="btn btn-sm btn-primary" data-action="na-fill-open">查看</button>
+              <button type="button" class="btn btn-sm" data-action="na-fill-skip">不用了</button>
+            </span>
           </div>
           <div id="food-db-list" class="list-box"></div>
           <div class="food-tools">
@@ -1394,9 +1411,11 @@
               <div class="form-group"><label>每日淨碳水 (g)</label><input type="number" id="goal-carbs" min="20" max="400" required /></div>
               <div class="form-group"><label>每日總熱量 (kcal)</label><input type="number" id="goal-kcal" min="800" max="4000" required /></div>
               <div class="form-group"><label>每日蛋白質 (g)</label><input type="number" id="goal-protein" min="20" max="250" required /></div>
+              <div class="form-group"><label>每日鈉上限 (mg)</label><input type="number" id="goal-sodium" min="500" max="6000" required /></div>
               <div class="form-group"><label>每週有氧 (分鐘)</label><input type="number" id="goal-aerobic" min="30" max="1000" required /></div>
               <div class="form-group"><label>每週肌力 (天數/次數)</label><input type="number" id="goal-strength" min="1" max="14" required /></div>
             </div>
+            <div class="label-note" style="margin:0 0 8px;">鈉上限預設 2400 mg，是衛福部對一般成人的建議（約 6 公克鹽）。若有高血壓、腎臟或心臟疾病，請以醫師給您的數字為準。</div>
             <button type="submit" class="btn btn-primary btn-block">💾 儲存目標設定</button>
           </form>
                     </div>
@@ -1468,7 +1487,7 @@
             <div class="fold-body">
           <div id="sync-status-banner" class="sync-status-banner">☁️ 尚未設定 GitHub 私人庫同步</div>
           <div id="sync-scope-box" class="sync-scope-box">統計載入中...</div>
-          <div style="font-size: var(--t12);color:var(--muted);margin:0 0 10px;line-height:1.5;">ℹ️ v2.1.3 起雲端檔改為「壓縮後加密」格式（大幅縮小檔案與流量），內容無變動時不再上傳。<strong>請將 iPhone 與 iPad 都更新到 v2.1.3 以上</strong>，舊版將無法讀取新格式（會顯示解密失敗，但不會覆蓋雲端）。</div>
+          <div style="font-size: var(--t12);color:var(--muted);margin:0 0 10px;line-height:1.5;">ℹ️ v2.1.3 起雲端檔改為「壓縮後加密」格式（大幅縮小檔案與流量），內容無變動時不再上傳。<strong>請將 iPhone 與 iPad 都更新到 v2.1.3 以上</strong>，舊版將無法讀取新格式（會顯示解密失敗，但不會覆蓋雲端）。<br><strong>v2.7.0 新增鈉含量：兩台都要更新到 v2.7.0</strong>，否則舊版上傳時會把鈉資料清掉。</div>
           <form id="gh-sync-form">
             <div class="form-grid">
               <div class="form-group"><label>GitHub 帳號 (Owner)</label><input type="text" id="gh-owner" placeholder="your-username" autocomplete="off" /></div>
@@ -1539,7 +1558,8 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.6.0</strong> • Local-First Offline PWA
+            穩糖生活 <strong>v2.7.2</strong> • Local-First Offline PWA<br>
+            標示「約」的內建餐點鈉含量，依衛生福利部食品藥物管理署「食品營養成分資料集」（2026-10-05）換算，採政府資料開放授權條款－第1版
           </div>
                     </div>
           </details>
@@ -1738,6 +1758,7 @@
           <div class="form-group"><label>估算淨碳水 (g)</label><input type="number" id="ef-carbs" step="any" min="0" inputmode="decimal" required /></div>
           <div class="form-group"><label>估算熱量 (kcal)</label><input type="number" id="ef-kcal" step="any" min="0" inputmode="decimal" required /></div>
           <div class="form-group"><label>估算蛋白質 (g)</label><input type="number" id="ef-prot" step="any" min="0" inputmode="decimal" required /></div>
+          <div class="form-group"><label>鈉 (mg)・選填</label><input type="number" id="ef-na" step="any" min="0" inputmode="decimal" placeholder="不知道就留白" /></div>
           <div class="form-group">
             <label>GI 紅綠燈等級</label>
             <select id="ef-gi">
@@ -1934,6 +1955,7 @@
           <div class="form-group"><label>每份淨碳水 (g)</label><input type="number" id="el-carbs" step="any" min="0" inputmode="decimal" required /></div>
           <div class="form-group"><label>每份熱量 (kcal)</label><input type="number" id="el-kcal" step="any" min="0" inputmode="decimal" required /></div>
           <div class="form-group"><label>每份蛋白質 (g)</label><input type="number" id="el-prot" step="any" min="0" inputmode="decimal" required /></div>
+          <div class="form-group"><label>每份鈉 (mg)・選填</label><input type="number" id="el-na" step="any" min="0" inputmode="decimal" placeholder="不知道就留白" /></div>
           <div class="form-group">
             <label>GI 紅綠燈等級</label>
             <select id="el-gi">
@@ -2027,7 +2049,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.6.0";
+      var APP_VERSION = "v2.7.2";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -2036,7 +2058,7 @@
       var MEAL_LABELS = { breakfast: "早餐", lunch: "午餐", dinner: "晚餐", snack: "點心" };
 
       var DEFAULT_PROFILE = {
-        targetCarbs: 130, targetCalories: 1700, targetProtein: 75,
+        targetCarbs: 130, targetCalories: 1700, targetProtein: 75, targetSodium: 2400,
         weeklyAerobicMin: 150, weeklyStrengthDays: 2, baseHba1c: 6.1, updatedAt: 0
       };
       var GOAL_PRESETS = {
@@ -2063,28 +2085,28 @@
       ];
       // 24 項台灣外食紅綠燈速查庫
       var BUILTIN_FOODS = [
-        { id: "bf_01", name: "糙米飯（半碗約100g）", carbs: 24, calories: 112, protein: 3, gi: "green", tip: "富含膳食纖維，比白飯更能平緩飯後血糖。" },
-        { id: "bf_02", name: "地瓜（中型一條約120g）", carbs: 28, calories: 120, protein: 2, gi: "green", tip: "冰地瓜含抗性澱粉，升糖速度比熱烤地瓜更慢。" },
+        { id: "bf_01", name: "糙米飯（半碗約100g）", carbs: 24, calories: 112, protein: 3, sodium: 1, sodiumSrc: "食藥署 糙米 3mg/100g，生米換算，未加鹽", gi: "green", tip: "富含膳食纖維，比白飯更能平緩飯後血糖。" },
+        { id: "bf_02", name: "地瓜（中型一條約120g）", carbs: 28, calories: 120, protein: 2, sodium: 61, sodiumSrc: "食藥署 黃肉甘藷 51mg/100g", gi: "green", tip: "冰地瓜含抗性澱粉，升糖速度比熱烤地瓜更慢。" },
         { id: "bf_03", name: "滷雞腿便當（去皮＋飯減半）", carbs: 38, calories: 540, protein: 34, gi: "green", tip: "外食控糖首選！先吃配菜與雞腿，最後吃半碗飯。" },
         { id: "bf_04", name: "炸排骨便當（全飯）", carbs: 78, calories: 880, protein: 30, gi: "red", tip: "替換建議：改點滷雞腿或烤魚便當，並請店家飯量減半。" },
         { id: "bf_05", name: "燙青菜（一盤少油）", carbs: 5, calories: 45, protein: 2, gi: "green", tip: "每餐優先食用，膳食纖維可在腸道形成緩衝層。" },
         { id: "bf_06", name: "舒肥雞胸肉（100g）", carbs: 1, calories: 115, protein: 23, gi: "green", tip: "超商隨手可得的優質低脂蛋白，幾乎不影響血糖。" },
         { id: "bf_07", name: "清蒸鮭魚 / 烤鯖魚（一份）", carbs: 1, calories: 230, protein: 22, gi: "green", tip: "富含 Omega-3 好油脂，有助改善胰島素敏感度。" },
-        { id: "bf_08", name: "無糖豆漿（400ml）", carbs: 6, calories: 135, protein: 14, gi: "green", tip: "早餐取代含糖奶茶的最佳植物性蛋白飲品。" },
-        { id: "bf_09", name: "茶葉蛋（1顆）", carbs: 1, calories: 75, protein: 7, gi: "green", tip: "餐前先吃一顆蛋有助穩定餐後血糖曲線。" },
+        { id: "bf_08", name: "無糖豆漿（400ml）", carbs: 6, calories: 135, protein: 14, sodium: 8, sodiumSrc: "食藥署 無糖豆漿 2mg/100g", gi: "green", tip: "早餐取代含糖奶茶的最佳植物性蛋白飲品。" },
+        { id: "bf_09", name: "茶葉蛋（1顆）", carbs: 1, calories: 75, protein: 7, sodium: 229, sodiumSrc: "食藥署 茶葉蛋平均值 444mg/100g", gi: "green", tip: "餐前先吃一顆蛋有助穩定餐後血糖曲線。" },
         { id: "bf_10", name: "原味希臘優格（100g）", carbs: 4, calories: 95, protein: 10, gi: "green", tip: "無加糖高蛋白點心，可搭配少量堅果或芭樂。" },
         { id: "bf_11", name: "牛肉麵（一碗）", carbs: 66, calories: 640, protein: 30, gi: "yellow", tip: "麵條屬精緻澱粉，建議加點燙青菜與滷蛋，湯喝少許即可。" },
         { id: "bf_12", name: "陽春麵（一碗）", carbs: 58, calories: 420, protein: 11, gi: "yellow", tip: "單吃麵易讓血糖飆升，務必搭配豆干、滷蛋與青菜。" },
-        { id: "bf_13", name: "水餃（10顆）", carbs: 52, calories: 480, protein: 18, gi: "yellow", tip: "外皮為精緻麵粉，建議控制在 6–8 顆並搭配一盤青菜。" },
-        { id: "bf_14", name: "鍋貼（8顆）", carbs: 54, calories: 560, protein: 18, gi: "red", tip: "高油高精緻澱粉組合，建議配無糖豆漿且減量至 5 顆。" },
-        { id: "bf_15", name: "御飯糰（1個）", carbs: 36, calories: 215, protein: 5, gi: "yellow", tip: "超商快速早餐建議搭配茶葉蛋與無糖豆漿補足蛋白質。" },
+        { id: "bf_13", name: "水餃（10顆）", carbs: 52, calories: 480, protein: 18, sodium: 737, sodiumSrc: "食藥署 熟水餃 301mg/100g，以熱量推算重量，不含沾醬", gi: "yellow", tip: "外皮為精緻麵粉，建議控制在 6–8 顆並搭配一盤青菜。" },
+        { id: "bf_14", name: "鍋貼（8顆）", carbs: 54, calories: 560, protein: 18, sodium: 678, sodiumSrc: "食藥署 豬肉鍋貼 314mg/100g，不含沾醬", gi: "red", tip: "高油高精緻澱粉組合，建議配無糖豆漿且減量至 5 顆。" },
+        { id: "bf_15", name: "御飯糰（1個）", carbs: 36, calories: 215, protein: 5, sodium: 231, sodiumSrc: "食藥署 三角飯糰（肉鬆） 224mg/100g，其他口味會不同", gi: "yellow", tip: "超商快速早餐建議搭配茶葉蛋與無糖豆漿補足蛋白質。" },
         { id: "bf_16", name: "燒餅油條（一套）", carbs: 62, calories: 540, protein: 10, gi: "red", tip: "高油精緻麵粉易造成餐後高血糖，建議改選無糖豆漿配蔥蛋。" },
         { id: "bf_17", name: "蛋餅（原味一份）", carbs: 32, calories: 280, protein: 10, gi: "yellow", tip: "餅皮屬中 GI 澱粉，建議加起司或蔬菜、少沾甜醬油膏。" },
-        { id: "bf_18", name: "燕麥片（乾重40g）", carbs: 24, calories: 150, protein: 5, gi: "green", tip: "選擇原片大燕麥，搭配無糖豆漿或鮮奶更具飽足感。" },
+        { id: "bf_18", name: "燕麥片（乾重40g）", carbs: 24, calories: 150, protein: 5, sodium: 1, sodiumSrc: "食藥署 燕麥片 3mg/100g", gi: "green", tip: "選擇原片大燕麥，搭配無糖豆漿或鮮奶更具飽足感。" },
         { id: "bf_19", name: "珍奶（中杯半糖）", carbs: 58, calories: 390, protein: 3, gi: "red", tip: "液態糖＋粉圓會造成血糖急升，建議改喝無糖鮮奶茶。" },
-        { id: "bf_20", name: "芭樂（半顆約150g）", carbs: 12, calories: 56, protein: 1.5, gi: "green", tip: "低 GI 高纖水果之王，適合餐後適量食用。" },
-        { id: "bf_21", name: "蘋果（小顆1顆約130g）", carbs: 16, calories: 68, protein: 0.4, gi: "green", tip: "連皮吃纖維更多，避免打成果汁。" },
-        { id: "bf_22", name: "番茄（小番茄15顆約150g）", carbs: 6, calories: 32, protein: 1.2, gi: "green", tip: "極低 GI 且富含茄紅素，是理想控糖水果。" },
+        { id: "bf_20", name: "芭樂（半顆約150g）", carbs: 12, calories: 56, protein: 1.5, sodium: 2, sodiumSrc: "食藥署 芭樂平均值 1mg/100g", gi: "green", tip: "低 GI 高纖水果之王，適合餐後適量食用。" },
+        { id: "bf_21", name: "蘋果（小顆1顆約130g）", carbs: 16, calories: 68, protein: 0.4, sodium: 4, sodiumSrc: "食藥署 富士蘋果（帶皮） 3mg/100g", gi: "green", tip: "連皮吃纖維更多，避免打成果汁。" },
+        { id: "bf_22", name: "番茄（小番茄15顆約150g）", carbs: 6, calories: 32, protein: 1.2, sodium: 9, sodiumSrc: "食藥署 小番茄平均值 6mg/100g", gi: "green", tip: "極低 GI 且富含茄紅素，是理想控糖水果。" },
         { id: "bf_23", name: "鹹酥雞（一份）", carbs: 28, calories: 520, protein: 26, gi: "red", tip: "裹粉油炸易造成延遲性高血糖，建議分食並搭配大量蔬菜。" },
         { id: "bf_24", name: "滷味蔬菜蛋白盤（無王子麵）", carbs: 14, calories: 310, protein: 26, gi: "green", tip: "選高麗菜、菇類、板豆腐、雞腿肉，請店家醬汁減半！" }
       ];
@@ -2360,6 +2382,14 @@
         };
       }
 
+      // v2.7.0：鈉（mg）。「沒有資料」與 0 不同：沒有資料時為 undefined，不寫進同步檔
+      function normSodium(v) {
+        if (v == null || v === "") return undefined;
+        var n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
+      }
+      function sodiumTxt(v, isEst) { return v == null ? "鈉 —" : "鈉 " + (isEst ? "約 " : "") + Math.round(v) + "mg"; }
+
       function normalizeProfile(raw) {
         var p = raw && typeof raw === "object" ? raw : {};
         var num = function (val, fb) { var n = Number(val); return Number.isFinite(n) && n > 0 ? n : fb; };
@@ -2367,6 +2397,7 @@
           targetCarbs: num(p.targetCarbs != null ? p.targetCarbs : (p.dailyCarbs != null ? p.dailyCarbs : p.dailyCarbLimit), DEFAULT_PROFILE.targetCarbs),
           targetCalories: num(p.targetCalories != null ? p.targetCalories : (p.dailyCalories != null ? p.dailyCalories : p.dailyKcalGoal), DEFAULT_PROFILE.targetCalories),
           targetProtein: num(p.targetProtein != null ? p.targetProtein : (p.dailyProtein != null ? p.dailyProtein : p.dailyProteinGoal), DEFAULT_PROFILE.targetProtein),
+          targetSodium: num(p.targetSodium, DEFAULT_PROFILE.targetSodium),
           weeklyAerobicMin: num(p.weeklyAerobicMin != null ? p.weeklyAerobicMin : (p.weeklyAerobic != null ? p.weeklyAerobic : p.weeklyAerobicGoal), DEFAULT_PROFILE.weeklyAerobicMin),
           weeklyStrengthDays: num(p.weeklyStrengthDays != null ? p.weeklyStrengthDays : (p.weeklyStrength != null ? p.weeklyStrength : p.weeklyStrengthGoal), DEFAULT_PROFILE.weeklyStrengthDays),
           baseHba1c: num(p.baseHba1c != null ? p.baseHba1c : p.baselineHba1c, DEFAULT_PROFILE.baseHba1c),
@@ -2453,6 +2484,7 @@
                 carbs: Number(it.carbs) || 0,
                 calories: Number(it.calories != null ? it.calories : it.kcal) || 0,
                 protein: Number(it.protein != null ? it.protein : it.prot) || 0,
+                sodium: normSodium(it.sodium),
                 gi: normalizeGi(it.gi),
                 updatedAt: Number(it.updatedAt) || 1,
                 deletedAt: it.deletedAt ? Number(it.deletedAt) : undefined
@@ -2508,6 +2540,7 @@
             carbs: Number(f.carbs) || 0,
             calories: Number(f.calories != null ? f.calories : f.kcal) || 0,
             protein: Number(f.protein != null ? f.protein : f.prot) || 0,
+            sodium: normSodium(f.sodium),
             gi: normalizeGi(f.gi),
             tip: String(f.tip || ""),
             updatedAt: Number(f.updatedAt) || 1,
@@ -2525,6 +2558,7 @@
               carbs: Number(ov.carbs) || 0,
               calories: Number(ov.calories != null ? ov.calories : ov.kcal) || 0,
               protein: Number(ov.protein != null ? ov.protein : ov.prot) || 0,
+              sodium: ov.sodium === null ? null : normSodium(ov.sodium), // null＝使用者刻意留白，不套用內建數值
               gi: normalizeGi(ov.gi),
               tip: String(ov.tip || ""),
               updatedAt: Number(ov.updatedAt) || 1
@@ -2596,7 +2630,11 @@
           var cur = map[x.id];
           var tNew = Math.max(Number(x.updatedAt) || 0, Number(x.deletedAt) || 0);
           var tCur = cur ? Math.max(Number(cur.updatedAt) || 0, Number(cur.deletedAt) || 0) : -1;
-          if (!cur || tNew >= tCur) map[x.id] = Object.assign({}, x);
+          if (!cur || tNew >= tCur) {
+            map[x.id] = Object.assign({}, x);
+            // v2.7.0：舊版 App 上傳時會丟掉鈉。時間戳相同表示內容沒改過，保留有鈉的那份
+            if (cur && tNew === tCur && x.sodium === undefined && cur.sodium !== undefined) map[x.id].sodium = cur.sodium;
+          }
         });
         return Object.values(map);
       }
@@ -2610,6 +2648,9 @@
 
         // v2.1.3：時間戳相同時一律採用雲端（R），與 mergeById 規則一致，確保兩台裝置收斂、不會互相來回上傳
         var profile = (R.profile.updatedAt || 0) >= (L.profile.updatedAt || 0) ? Object.assign({}, R.profile) : Object.assign({}, L.profile);
+        // v2.7.0：雲端的個人目標若是舊版 App 寫的（沒有鈉上限），保留本機設定的鈉上限
+        var rawRemote = remoteRaw.data || remoteRaw.state || remoteRaw;
+        if (!rawRemote.profile || rawRemote.profile.targetSodium == null) profile.targetSodium = L.profile.targetSodium;
         var scoreWeights = (R.scoreWeights.updatedAt || 0) >= (L.scoreWeights.updatedAt || 0) ? Object.assign({}, R.scoreWeights) : Object.assign({}, L.scoreWeights);
 
         var allDates = new Set(Object.keys(L.dailyLogs).concat(Object.keys(R.dailyLogs)));
@@ -2636,7 +2677,10 @@
         var fOv = Object.assign({}, L.foodOverrides);
         Object.keys(R.foodOverrides).forEach(function (fid) {
           var rv = R.foodOverrides[fid], lv = fOv[fid];
-          if (!lv || (Number(rv.updatedAt) || 0) >= (Number(lv.updatedAt) || 0)) fOv[fid] = Object.assign({}, rv);
+          if (!lv || (Number(rv.updatedAt) || 0) >= (Number(lv.updatedAt) || 0)) {
+            fOv[fid] = Object.assign({}, rv);
+            if (lv && Number(rv.updatedAt) === Number(lv.updatedAt) && rv.sodium === undefined && lv.sodium !== undefined) fOv[fid].sodium = lv.sodium;
+          }
         });
 
         var delMap = Object.assign({}, L.deletedBuiltinFoods);
@@ -2872,6 +2916,7 @@
         var w = normalizeScoreWeights(state.scoreWeights);
 
         var carbs = 0, calories = 0, protein = 0, itemCount = 0;
+        var sodium = 0, sodiumMissing = 0; // v2.7.0：只統計，不計入評分
         var habitChecks = 0, habitPossible = 0, mealRatios = [];
         var redFoods = [];
 
@@ -2882,6 +2927,7 @@
             carbs += Number(it.carbs) || 0;
             calories += Number(it.calories) || 0;
             protein += Number(it.protein) || 0;
+            if (it.sodium == null) sodiumMissing++; else sodium += Number(it.sodium) || 0;
             itemCount++;
             if (normalizeGi(it.gi) === "red") {
               redFoods.push({ name: it.name || "紅燈餐點", meal: MEAL_LABELS[m] });
@@ -2977,6 +3023,7 @@
           positiveTotal: positiveTotal, penaltyTotal: penaltyTotal,
           grade: grade, gradeColor: gradeColor, items: items, redFoods: redFoods, weights: w,
           carbs: r1(carbs), calories: Math.round(calories), protein: r1(protein),
+          sodium: Math.round(sodium), sodiumMissing: sodiumMissing, sodiumKnown: itemCount - sodiumMissing, itemCount: itemCount,
           aerobicMin: aerobicMin, strengthCount: strengthCount, totalExMin: totalExMin
         };
       }
@@ -3013,7 +3060,14 @@
           var del = state.deletedBuiltinFoods[bf.id];
           if (del && del.deleted) return;
           var ov = state.foodOverrides[bf.id];
-          if (ov) list.push(Object.assign({}, bf, ov, { id: bf.id, isBuiltin: true, isEdited: true }));
+          if (ov) {
+            var mf = Object.assign({}, bf, ov, { id: bf.id, isBuiltin: true, isEdited: true });
+            // v2.7.0：編輯過份量或營養值的內建餐點，不再套用內建的鈉數值
+            var sameNut = Number(ov.carbs) === bf.carbs && Number(ov.calories) === bf.calories && Number(ov.protein) === bf.protein;
+            if (ov.sodium === undefined && sameNut) mf.sodium = bf.sodium;
+            if (!(sameNut && mf.sodium === bf.sodium)) mf.sodiumSrc = undefined;
+            list.push(mf);
+          }
           else list.push(Object.assign({}, bf, { isBuiltin: true, isEdited: false }));
         });
         (state.customFoods || []).forEach(function (cf) {
@@ -3094,6 +3148,12 @@
         setBar("dash-carb-text", "dash-carb-bar", d.carbs, p.targetCarbs, "g", true);
         setBar("dash-kcal-text", "dash-kcal-bar", d.calories, p.targetCalories, "kcal", true);
         setBar("dash-prot-text", "dash-prot-bar", d.protein, p.targetProtein, "g", false);
+        setBar("dash-na-text", "dash-na-bar", d.sodium, p.targetSodium, "mg", true);
+        if (d.sodiumMissing) setText("dash-na-text", (d.sodiumKnown ? "已知 " + d.sodium : "—") + " / " + p.targetSodium + " mg");
+        setText("dash-na-note", !d.sodiumMissing ? "" : (d.sodiumKnown
+          ? "另有 " + d.sodiumMissing + " 項沒有鈉資料，實際攝取會更高"
+          : d.sodiumMissing + " 項餐點都沒有鈉資料，無法計算"));
+        if ($id("dash-na-note")) $id("dash-na-note").style.display = d.sodiumMissing ? "" : "none";
 
         var remCarb = Math.round(p.targetCarbs - d.carbs);
         var dietAdv = !d.hasData
@@ -3103,6 +3163,7 @@
             : (d.redFoods.length > 0
               ? "今日已攝取 " + d.redFoods.length + " 項高 GI 紅燈餐點，建議下一餐加強蔬菜並搭配餐後 15 分鐘散步。"
               : "目前碳水控制良好（尚有 " + remCarb + "g 額度）。下一餐可安心搭配半碗糙米飯或一條地瓜！"));
+        if (d.sodium > p.targetSodium) dietAdv += " 🧂 鈉已超出上限 " + (d.sodium - p.targetSodium) + "mg，下一餐建議湯少喝、醬料減半，避開醃漬與加工食品。";
         setText("advice-diet", dietAdv);
 
         var remAer = Math.max(0, p.weeklyAerobicMin - wk.aerobic);
@@ -3241,6 +3302,7 @@
           carbs: Math.round(f.carbs * m * 10) / 10,
           calories: Math.round(f.calories * m),
           protein: Math.round(f.protein * m * 10) / 10,
+          sodium: f.sodium == null ? undefined : Math.round(f.sodium * m),
           gi: normalizeGi(f.gi), updatedAt: Date.now()
         };
         state.dailyLogs[activeDate].meals[activeMeal].items.push(item);
@@ -3286,7 +3348,7 @@
             return '<div class="list-item">' +
               '<div class="list-main">' +
                 '<div class="list-title"><span class="badge badge-slate">' + MEAL_LABELS[x.meal] + '</span><span>' + escHtml(it.name) + multTxt + '</span>' + giBadgeHtml(it.gi) + '</div>' +
-                '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g</div>' +
+                '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g ｜ <span style="white-space:nowrap;">' + sodiumTxt(it.sodium) + '</span></div>' +
               '</div>' +
               '<div class="row-actions">' +
                 '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-log" data-date="' + escHtml(activeDate) + '" data-meal="' + x.meal + '" data-item-id="' + escHtml(it.id) + '">✎</button>' +
@@ -3351,6 +3413,7 @@
             '<div class="food-nums" style="text-align:right;margin-right:4px;flex-shrink:0;">' +
               '<div style="font-size: var(--t12_5);font-weight:800;color:var(--primary);">' + fmtNum(f.carbs) + 'g 碳水</div>' +
               '<div style="font-size: var(--t11);color:var(--muted);">' + Math.round(f.calories) + ' kcal</div>' +
+              '<div style="font-size: var(--t11);color:var(--muted);">' + sodiumTxt(f.sodium, f.sodiumSrc) + '</div>' +
             '</div>' +
             '<div class="list-actions">' +
               '<button type="button" class="btn btn-xs" data-action="open-edit-food" data-food-id="' + escHtml(f.id) + '">✎ 編輯</button>' +
@@ -3401,7 +3464,7 @@
 
         var m = selectedDietBarDate ? days.find(function (x) { return x.date === selectedDietBarDate; }) : null;
         setText("diet-chart-detail", m
-          ? (m.date + "｜淨碳水 " + fmtNum(m.det.carbs) + "g｜熱量 " + m.det.calories + " kcal｜蛋白 " + fmtNum(m.det.protein) + "g")
+          ? (m.date + "｜淨碳水 " + fmtNum(m.det.carbs) + "g｜熱量 " + m.det.calories + " kcal｜蛋白 " + fmtNum(m.det.protein) + "g｜" + (m.det.sodiumKnown ? "鈉 " + (m.det.sodiumMissing ? "至少 " : "") + m.det.sodium + "mg" : "鈉 —"))
           : "點擊長條可查看該日詳細數值");
       }
 
@@ -3505,6 +3568,7 @@
         if ($id("goal-carbs")) $id("goal-carbs").value = p.targetCarbs;
         if ($id("goal-kcal")) $id("goal-kcal").value = p.targetCalories;
         if ($id("goal-protein")) $id("goal-protein").value = p.targetProtein;
+        if ($id("goal-sodium")) $id("goal-sodium").value = p.targetSodium;
         if ($id("goal-aerobic")) $id("goal-aerobic").value = p.weeklyAerobicMin;
         if ($id("goal-strength")) $id("goal-strength").value = p.weeklyStrengthDays;
 
@@ -3665,7 +3729,7 @@
         if (!f) return;
         selectedFoodId = f.id;
         setText("af-title", f.name);
-        setText("af-base-info", "標準 1 份：淨碳水 " + fmtNum(f.carbs) + "g ｜ 熱量 " + Math.round(f.calories) + " kcal ｜ 蛋白 " + fmtNum(f.protein) + "g");
+        setText("af-base-info", "標準 1 份：淨碳水 " + fmtNum(f.carbs) + "g ｜ 熱量 " + Math.round(f.calories) + " kcal ｜ 蛋白 " + fmtNum(f.protein) + "g ｜ " + sodiumTxt(f.sodium, f.sodiumSrc) + (f.sodiumSrc ? "（估算：" + f.sodiumSrc + "）" : ""));
         setText("af-tip", "💡 控糖小建議：" + (f.tip || "建議搭配蔬菜並維持菜→肉→飯順序。"));
         if ($id("af-mult")) $id("af-mult").value = "1";
         updateAddFoodPreview();
@@ -3677,7 +3741,7 @@
         var m = parseFloat($id("af-mult") ? $id("af-mult").value : "1");
         if (!Number.isFinite(m) || m <= 0) m = 1;
         m = Math.min(99, Math.max(0.05, m));
-        setText("af-calc-preview", "加入至【" + MEAL_LABELS[activeMeal] + "】：碳水 " + fmtNum(f.carbs * m) + "g / 熱量 " + Math.round(f.calories * m) + " kcal / 蛋白 " + fmtNum(f.protein * m) + "g");
+        setText("af-calc-preview", "加入至【" + MEAL_LABELS[activeMeal] + "】：碳水 " + fmtNum(f.carbs * m) + "g / 熱量 " + Math.round(f.calories * m) + " kcal / 蛋白 " + fmtNum(f.protein * m) + "g / " + sodiumTxt(f.sodium == null ? null : f.sodium * m));
       }
 
       // ==================== v2.1.7：營養標示文字解析（純本機、不需網路與 AI） ====================
@@ -3961,6 +4025,7 @@
         if (r.netCarbs != null && $id("ef-carbs")) $id("ef-carbs").value = r1(r.netCarbs);
         if (r.kcal != null && $id("ef-kcal")) $id("ef-kcal").value = Math.round(r.kcal);
         if (r.protein != null && $id("ef-prot")) $id("ef-prot").value = r1(r.protein);
+        if (r.sodium != null && $id("ef-na")) $id("ef-na").value = Math.round(r.sodium);
 
         // 控糖小建議欄：空白或仍是上次自動帶入的內容時，才更新為標示摘要
         var tipEl = $id("ef-tip");
@@ -3968,7 +4033,6 @@
           var parts = [];
           if (r.sugar != null) parts.push("糖 " + fmtNum(r.sugar) + "g");
           if (r.fiber != null) parts.push("纖維 " + fmtNum(r.fiber) + "g");
-          if (r.sodium != null) parts.push("鈉 " + Math.round(r.sodium) + "mg");
           var auto = "標示" + r.desc + (p.servings && r.basis !== "pack" ? "，本包裝 " + fmtNum(p.servings) + " 份" : "") + (parts.length ? "：" + parts.join("、") : "");
           tipEl.value = auto; labelCtx.lastAutoTip = auto;
         }
@@ -4221,7 +4285,7 @@
           var f = d.food;
           html += '<div class="dup-item"><div class="dup-info"><div class="dup-name">' + escHtml(f.name) + '</div>' +
             '<div class="dup-meta"><span class="dup-tag">' + (f.isBuiltin ? "內建" : "自訂") + '</span><span class="dup-tag">' + escHtml(d.reason) + '</span>' +
-            '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g</div></div>' +
+            '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g' + (f.sodium == null ? "" : "｜" + sodiumTxt(f.sodium)) + '</div></div>' +
             '<button type="button" class="btn btn-sm btn-soft" data-action="dup-add-existing" data-food-id="' + escHtml(f.id) + '">➕ 加入' + escHtml(MEAL_LABELS[activeMeal] || "本餐") + '</button></div>';
         });
         html += '<div style="margin-top:6px;">' + (blocking
@@ -4241,7 +4305,53 @@
 
       function dupGroupKey(g) { return g.map(function (x) { return x.food.id; }).sort().join(","); }
 
+      // ---- v2.7.0：以前掃過標示的餐點，鈉寫在「控糖小建議」裡，確認後補進鈉欄位 ----
+      var NA_SKIP_KEY = "steady_sugar_na_skip_v1"; // 使用者選擇不補的餐點（只存在這台裝置）
+      function loadNaSkip() { try { var a = JSON.parse(localStorage.getItem(NA_SKIP_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function skipNaFill(ids) {
+        var a = loadNaSkip(); ids.forEach(function (id) { if (a.indexOf(id) === -1) a.push(id); });
+        try { localStorage.setItem(NA_SKIP_KEY, JSON.stringify(a)); } catch (e) {}
+      }
+      function findNaFill() {
+        var skip = loadNaSkip(), out = [];
+        getMergedFoods().forEach(function (f) {
+          if (f.sodium != null || skip.indexOf(f.id) !== -1 || !(f.isCustom || f.isEdited)) return;
+          var m = /標示([^：\n]*)：[^\n]*?鈉 ?(\d+(?:\.\d+)?) ?mg/.exec(f.tip || "");
+          if (m) out.push({ food: f, basis: m[1], sodium: Math.round(Number(m[2])) });
+        });
+        return out;
+      }
+      function renderNaFillBar() {
+        var bar = $id("na-fill-bar"); if (!bar) return;
+        var n = findNaFill().length;
+        bar.style.display = n ? "" : "none";
+        setText("na-fill-text", "🧂 有 " + n + " 項以前掃過標示的餐點，可以補上鈉");
+      }
+      function openNaFill() {
+        var list = findNaFill(); if (!list.length) return;
+        askConfirm("補上以前掃過的鈉",
+          "以下數字取自當時掃描標示留下的文字。如果您後來改過份量，請取消勾選，再到該餐點自行填寫。過去的飲食紀錄不會變動。" +
+          '<div id="na-fill-list" style="margin-top:8px;">' + list.map(function (x) {
+            return '<label class="stale-item"><input type="checkbox" checked data-na-id="' + escHtml(x.food.id) + '" data-na="' + x.sodium + '" />' +
+              '<span class="stale-info"><span class="stale-name">' + escHtml(x.food.name) + '</span><br><span class="stale-meta">鈉 <strong>' + x.sodium + 'mg</strong>｜標示' + escHtml(x.basis) +
+              '｜碳水 ' + fmtNum(x.food.carbs) + 'g｜' + Math.round(x.food.calories) + ' kcal</span></span></label>';
+          }).join("") + '</div>', "補上勾選的", async function () {
+            var skip = [], n = 0;
+            document.querySelectorAll("#na-fill-list input[data-na-id]").forEach(function (cb) {
+              var id = cb.dataset.naId;
+              if (!cb.checked) { skip.push(id); return; }
+              var t = state.customFoods.find(function (c) { return c.id === id; }) || state.foodOverrides[id];
+              // 不更新 updatedAt：只是補欄位，避免影響「久未使用」的判斷
+              if (t) { t.sodium = Number(cb.dataset.na); n++; }
+            });
+            if (skip.length) skipNaFill(skip);
+            if (n) { await saveState(); renderAll(); markDirty(); showToast("✓ 已補上 " + n + " 項餐點的鈉"); }
+            else renderNaFillBar();
+          }, false);
+      }
+
       function renderDupBar() {
+        renderNaFillBar();
         var bar = $id("dupm-bar"); if (!bar) return;
         var n = findDuplicateGroups(dupCfg.similarName).length;
         var s = findStaleFoods().length;
@@ -4390,7 +4500,7 @@
               '<input type="radio" name="dupm-keep-' + gi + '" data-dup-group="' + escHtml(gk) + '" value="' + escHtml(f.id) + '"' + (f.id === keep ? " checked" : "") + ' />' +
               '<span class="dupm-info"><span class="dupm-name">' + escHtml(f.name) + '</span><br><span class="dupm-meta">' +
               '<span class="dup-tag">' + (f.isBuiltin ? "內建" : "自訂") + '</span>' +
-              '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g' +
+              '碳水 ' + fmtNum(f.carbs) + 'g｜' + Math.round(f.calories) + ' kcal｜蛋白 ' + fmtNum(f.protein) + 'g' + (f.sodium == null ? "" : "｜" + sodiumTxt(f.sodium)) +
               (used ? '｜已記錄 ' + used + ' 次' : '') + (f.id === keep ? '｜<strong style="color:var(--green-text);">保留</strong>' : '') + '</span></span>' +
               '<button type="button" class="btn btn-xs btn-soft" data-action="dupm-edit" data-food-id="' + escHtml(f.id) + '">✎</button>' +
               '</label>';
@@ -4460,6 +4570,7 @@
         if ($id("ef-carbs")) $id("ef-carbs").value = f ? f.carbs : "";
         if ($id("ef-kcal")) $id("ef-kcal").value = f ? f.calories : "";
         if ($id("ef-prot")) $id("ef-prot").value = f ? f.protein : 10;
+        if ($id("ef-na")) $id("ef-na").value = f && f.sodium != null ? f.sodium : "";
         if ($id("ef-gi")) $id("ef-gi").value = f ? normalizeGi(f.gi) : "green";
         if ($id("ef-tip")) $id("ef-tip").value = f ? (f.tip || "") : "";
 
@@ -4604,7 +4715,7 @@
           box.innerHTML =
             "📦 <strong>同步涵蓋範圍（即時統計）</strong><br>" +
             "日誌 <strong>" + logDays + "</strong> 天 ｜ 檢驗 <strong>" + hmCount + "</strong> 筆 ｜ 自訂/編輯餐點 <strong>" + cfCount + "</strong> 筆 ｜ 運動快捷 <strong>" + epCount + "</strong> 組<br>" +
-            "🎯 個人目標：碳水 <strong>" + p.targetCarbs + "g</strong> / 熱量 <strong>" + p.targetCalories + "kcal</strong> / 蛋白 <strong>" + p.targetProtein + "g</strong> / 有氧 <strong>" + p.weeklyAerobicMin + "分</strong><br>" +
+            "🎯 個人目標：碳水 <strong>" + p.targetCarbs + "g</strong> / 熱量 <strong>" + p.targetCalories + "kcal</strong> / 蛋白 <strong>" + p.targetProtein + "g</strong> / 鈉上限 <strong>" + p.targetSodium + "mg</strong> / 有氧 <strong>" + p.weeklyAerobicMin + "分</strong><br>" +
             "⚖️ 評分權重：碳<strong>" + w.carbs + "</strong>/盤<strong>" + w.plate211 + "</strong>/動<strong>" + w.exercise + "</strong>/蛋<strong>" + w.protein + "</strong>/熱<strong>" + w.calories + "</strong>（紅<strong>−" + w.redGiPenalty + "</strong>）";
         }
 
@@ -5247,10 +5358,11 @@
         var det = computeDayScoreDetail(ds);
         var p = state.profile || DEFAULT_PROFILE;
         var html = '<div class="dd-sum">' +
-          '<div>控糖評分<strong>' + (det.hasData ? det.total : "—") + '</strong>' + (det.hasData ? '<span class="badge ' + det.gradeColor + '" style="font-size: var(--t10);padding:1px 5px;">' + escHtml(det.grade) + '</span>' : '') + '</div>' +
+          '<div class="dd-wide">控糖評分<strong>' + (det.hasData ? det.total : "—") + '</strong>' + (det.hasData ? '<span class="badge ' + det.gradeColor + '" style="font-size: var(--t10);padding:1px 5px;">' + escHtml(det.grade) + '</span>' : '') + '</div>' +
           '<div>淨碳水<strong>' + fmtNum(det.carbs) + 'g</strong>目標 ' + p.targetCarbs + 'g</div>' +
           '<div>熱量<strong>' + det.calories + '</strong>目標 ' + p.targetCalories + '</div>' +
           '<div>運動<strong>' + det.totalExMin + '分</strong>蛋白 ' + fmtNum(det.protein) + 'g</div>' +
+          '<div>鈉<strong>' + (!det.itemCount ? '0mg' : (!det.sodiumKnown ? '—' : (det.sodiumMissing ? '已知 ' : '') + det.sodium + 'mg')) + '</strong>上限 ' + p.targetSodium + 'mg</div>' +
         '</div>';
         if (!det.hasData) html += '<div class="advice-box" style="margin-bottom:8px;font-size: var(--t12);">這天還沒有紀錄，可以點下方各餐的「＋ 新增」或「＋ 新增運動」補登。</div>';
 
@@ -5271,7 +5383,7 @@
             return '<div class="list-item">' +
               '<div class="list-main">' +
                 '<div class="list-title"><span>' + escHtml(it.name) + multTxt + '</span>' + giBadgeHtml(it.gi) + '</div>' +
-                '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g</div>' +
+                '<div class="list-sub">碳水 ' + fmtNum(it.carbs) + 'g ｜ ' + Math.round(it.calories) + ' kcal ｜ 蛋白 ' + fmtNum(it.protein) + 'g ｜ <span style="white-space:nowrap;">' + sodiumTxt(it.sodium) + '</span></div>' +
               '</div>' +
               '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-log" data-date="' + ds + '" data-meal="' + m + '" data-item-id="' + escHtml(it.id) + '">✎ 編輯</button>' +
             '</div>';
@@ -5317,7 +5429,8 @@
           mult: mult,
           c: String(round1((Number(it.carbs) || 0) / mult)),
           k: String(round1((Number(it.calories) || 0) / mult)),
-          p: String(round1((Number(it.protein) || 0) / mult))
+          p: String(round1((Number(it.protein) || 0) / mult)),
+          n: it.sodium == null ? "" : String(Math.round(Number(it.sodium) / mult))
         };
         editLogCtx = { date: ds, meal: meal, id: id, init: init };
         $id("el-date").value = ds;
@@ -5328,6 +5441,7 @@
         $id("el-carbs").value = init.c;
         $id("el-kcal").value = init.k;
         $id("el-prot").value = init.p;
+        $id("el-na").value = init.n;
         $id("el-gi").value = normalizeGi(it.gi);
         updateEditLogPreview();
         openModal("modal-edit-log");
@@ -5340,23 +5454,27 @@
         var mult = parseFloat($id("el-mult").value);
         if (!Number.isFinite(mult) || mult <= 0) mult = 1;
         mult = Math.min(99, Math.max(0.05, mult));
+        // v2.7.0：鈉獨立計算，留白就維持「沒有資料」
+        var naIn = $id("el-na").value, na;
+        if (naIn !== "") na = ctx && it && it.sodium != null && naIn === ctx.init.n ? Math.round(Number(it.sodium) * mult / ctx.init.mult) : normSodium((parseFloat(naIn) || 0) * mult);
         var nonneg = function (v) { var n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; };
         var numsChanged = !ctx || !it || $id("el-carbs").value !== ctx.init.c || $id("el-kcal").value !== ctx.init.k || $id("el-prot").value !== ctx.init.p;
         if (!numsChanged) {
           var ratio = mult / ctx.init.mult;
-          if (Math.abs(ratio - 1) < 1e-9) return { multiplier: mult, carbs: Number(it.carbs) || 0, calories: Number(it.calories) || 0, protein: Number(it.protein) || 0 };
-          return { multiplier: mult, carbs: round1((Number(it.carbs) || 0) * ratio), calories: Math.round((Number(it.calories) || 0) * ratio), protein: round1((Number(it.protein) || 0) * ratio) };
+          if (Math.abs(ratio - 1) < 1e-9) return { multiplier: mult, carbs: Number(it.carbs) || 0, calories: Number(it.calories) || 0, protein: Number(it.protein) || 0, sodium: na };
+          return { multiplier: mult, carbs: round1((Number(it.carbs) || 0) * ratio), calories: Math.round((Number(it.calories) || 0) * ratio), protein: round1((Number(it.protein) || 0) * ratio), sodium: na };
         }
         return {
           multiplier: mult,
           carbs: round1(nonneg($id("el-carbs").value) * mult),
           calories: Math.round(nonneg($id("el-kcal").value) * mult),
-          protein: round1(nonneg($id("el-prot").value) * mult)
+          protein: round1(nonneg($id("el-prot").value) * mult),
+          sodium: na
         };
       }
       function updateEditLogPreview() {
         var t = computeEditLogTotals();
-        setText("el-preview", "合計（×" + fmtNum(t.multiplier) + "）：碳水 " + fmtNum(t.carbs) + "g / 熱量 " + Math.round(t.calories) + " kcal / 蛋白 " + fmtNum(t.protein) + "g");
+        setText("el-preview", "合計（×" + fmtNum(t.multiplier) + "）：碳水 " + fmtNum(t.carbs) + "g / 熱量 " + Math.round(t.calories) + " kcal / 蛋白 " + fmtNum(t.protein) + "g / " + sodiumTxt(t.sodium));
       }
 
       function openEditExModal(ds, id) {
@@ -5454,10 +5572,12 @@
 
       function openClinicModal() {
         var today = todayStr(), validDays = 0, sumScore = 0, sumCarb = 0, sumAer = 0, sumStr = 0;
+        var naDays = 0, naPartial = 0, sumNa = 0; // v2.7.0：只計有鈉資料的日子
         for (var i = 0; i < 90; i++) {
           var ds = shiftDate(today, -i);
           var d = computeDayScoreDetail(ds);
           if (d.hasData) { validDays++; sumScore += d.total; sumCarb += d.carbs; }
+          if (d.sodiumKnown) { naDays++; sumNa += d.sodium; if (d.sodiumMissing) naPartial++; }
           sumAer += d.aerobicMin; sumStr += d.strengthCount;
         }
         var activeHm = (state.healthMetrics || []).filter(function (m) { return m && !m.deletedAt; })
@@ -5475,6 +5595,8 @@
           "有效紀錄天數：<strong>" + validDays + "</strong> 天<br>" +
           "平均控糖評分：<strong>" + (validDays ? Math.round(sumScore / validDays) : "—") + "</strong> 分<br>" +
           "平均每日淨碳水：<strong>" + (validDays ? fmtNum(sumCarb / validDays) : "—") + "</strong> g（目標 " + state.profile.targetCarbs + "g）<br>" +
+          "平均每日鈉：<strong>" + (naDays ? Math.round(sumNa / naDays) : "—") + "</strong> mg（上限 " + state.profile.targetSodium + "mg" +
+          (naDays ? "；有資料 " + naDays + " 天" + (naPartial ? "，其中 " + naPartial + " 天有餐點未填，實際會更高" : "") : "；尚無資料") + "）<br>" +
           "累計有氧運動：<strong>" + sumAer + "</strong> 分鐘｜肌力訓練 <strong>" + sumStr + "</strong> 次</div>" +
           "<div class='advice-box'><strong>🩸 近期檢驗與體態紀錄</strong>" + hmHtml + "</div>");
         openModal("modal-clinic");
@@ -5655,9 +5777,11 @@
             var keepFood = merged.find(function (x) { return x.id === keepId; });
             var removeFoods = merged.filter(function (x) { return gIds.indexOf(x.id) !== -1 && x.id !== keepId; });
             if (!keepFood || !removeFoods.length) return;
+            var naFrom = keepFood.sodium == null ? removeFoods.find(function (x) { return x.sodium != null; }) : null;
             askConfirm("合併重複餐點",
               "保留「<strong>" + escHtml(keepFood.name) + "</strong>」，移除：<br>" +
               removeFoods.map(function (x) { return "• " + escHtml(x.name) + "（" + (x.isBuiltin ? "內建" : "自訂") + "）"; }).join("<br>") +
+              (naFrom ? "<br><br>🧂 保留的這筆沒有鈉資料，會帶入「" + escHtml(naFrom.name) + "」的 " + naFrom.sodium + "mg。" : "") +
               "<br><br>過去已記錄的飲食明細不受影響；移除的內建餐點之後可從「還原已刪除內建餐點」找回。",
               "確定合併", async function () {
                 var nowM = Date.now();
@@ -5668,12 +5792,19 @@
                     if (cfm) { cfm.deletedAt = nowM; cfm.updatedAt = nowM; }
                   }
                 });
+                if (naFrom) {
+                  var kc = state.customFoods.find(function (c) { return c.id === keepId; });
+                  if (kc) { kc.sodium = naFrom.sodium; kc.updatedAt = nowM; }
+                  else state.foodOverrides[keepId] = { name: keepFood.name, carbs: keepFood.carbs, calories: keepFood.calories, protein: keepFood.protein, sodium: naFrom.sodium, gi: normalizeGi(keepFood.gi), tip: keepFood.tip || "", updatedAt: nowM };
+                }
                 delete dupmKeep[gKey];
                 await saveState(); renderAll(); markDirty();
                 showToast("✓ 已合併，保留「" + keepFood.name + "」");
               }, true);
             return;
           }
+          if (act === "na-fill-open") { openNaFill(); return; }
+          if (act === "na-fill-skip") { skipNaFill(findNaFill().map(function (x) { return x.food.id; })); renderNaFillBar(); showToast("好，不再提醒；之後可在各餐點的編輯畫面自行填寫"); return; }
           if (act === "dup-add-existing") {
             var dupId = el.dataset.foodId;
             closeModal("modal-edit-food");
@@ -5958,10 +6089,10 @@
             showToast(mode === "merge" ? "✓ 已智慧合併備份資料" : "✓ 已覆蓋還原備份資料"); return;
           }
           if (act === "export-csv") {
-            var lines = ["日期,控糖評分,淨碳水(g),熱量(kcal),蛋白質(g),有氧(分),肌力(次)"];
+            var lines = ["日期,控糖評分,淨碳水(g),熱量(kcal),蛋白質(g),有氧(分),肌力(次),鈉(mg),未填鈉的餐點數"];
             Object.keys(state.dailyLogs).sort().forEach(function (ds) {
               var d = computeDayScoreDetail(ds);
-              if (d.hasData) lines.push([ds, d.total, fmtNum(d.carbs), d.calories, fmtNum(d.protein), d.aerobicMin, d.strengthCount].join(","));
+              if (d.hasData) lines.push([ds, d.total, fmtNum(d.carbs), d.calories, fmtNum(d.protein), d.aerobicMin, d.strengthCount, d.sodiumKnown ? d.sodium : "", d.sodiumMissing].join(","));
             });
             downloadFile("steady-sugar-" + todayStr() + ".csv", "\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8");
             showToast("✓ 已匯出 CSV 報表"); return;
@@ -6070,6 +6201,7 @@
               carbs: Math.max(0, parseFloat($id("ef-carbs").value) || 0),
               calories: Math.max(0, Math.round(parseFloat($id("ef-kcal").value) || 0)),
               protein: Math.max(0, parseFloat($id("ef-prot").value) || 0),
+              sodium: normSodium($id("ef-na").value),
               gi: normalizeGi($id("ef-gi").value),
               tip: $id("ef-tip").value.trim(),
               updatedAt: now
@@ -6089,6 +6221,7 @@
             }
             var isBuiltin = BUILTIN_FOODS.some(function (b) { return b.id === fid; });
             if (fid && isBuiltin) {
+              if (obj.sodium === undefined) obj.sodium = null;
               state.foodOverrides[fid] = obj;
             } else if (fid) {
               var cf = state.customFoods.find(function (x) { return x.id === fid; });
@@ -6111,12 +6244,12 @@
             var tot = computeEditLogTotals();
             var fields = {
               name: $id("el-name").value.trim() || "餐點",
-              multiplier: tot.multiplier, carbs: tot.carbs, calories: tot.calories, protein: tot.protein,
+              multiplier: tot.multiplier, carbs: tot.carbs, calories: tot.calories, protein: tot.protein, sodium: tot.sodium,
               gi: normalizeGi($id("el-gi").value)
             };
             var moved = nDate !== lc2.date || nMeal !== lc2.meal;
             if (!moved) {
-              var changed = ["name", "multiplier", "carbs", "calories", "protein", "gi"].some(function (k) { return String(src[k]) !== String(fields[k]); });
+              var changed = ["name", "multiplier", "carbs", "calories", "protein", "sodium", "gi"].some(function (k) { return String(src[k]) !== String(fields[k]); });
               if (!changed) { closeModal("modal-edit-log"); showToast("內容沒有變更"); return; }
               Object.assign(src, fields, { updatedAt: now });
             } else {
@@ -6214,6 +6347,7 @@
               targetCarbs: Math.max(20, Number($id("goal-carbs").value) || 130),
               targetCalories: Math.max(800, Number($id("goal-kcal").value) || 1700),
               targetProtein: Math.max(20, Number($id("goal-protein").value) || 75),
+              targetSodium: Math.max(500, Number($id("goal-sodium").value) || 2400),
               weeklyAerobicMin: Math.max(30, Number($id("goal-aerobic").value) || 150),
               weeklyStrengthDays: Math.max(1, Number($id("goal-strength").value) || 2),
               updatedAt: now
