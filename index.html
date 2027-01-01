@@ -1112,7 +1112,7 @@
     <div class="header-right">
       <button type="button" class="display-btn" data-action="goto-display" aria-label="顯示設定：深色模式與文字大小">🌓 Aa</button>
       <button type="button" id="sync-pill" class="sync-pill" data-action="sync-pill-click">☁️ 未設定</button>
-      <span id="header-ver" class="ver-pill">v2.11.0</span>
+      <span id="header-ver" class="ver-pill">v2.11.1</span>
     </div>
   </header>
 
@@ -1386,6 +1386,7 @@
             </label>
             <button type="submit" class="btn btn-primary btn-block">＋ 寫入運動紀錄</button>
           </form>
+          <div id="ex-rest-note" class="opt-note" style="margin-top:8px;"></div>
 
           </div>
         </details>
@@ -1457,7 +1458,7 @@
               <div class="form-group"><label>每日蛋白質 (g)</label><input type="number" id="goal-protein" min="20" max="250" required /></div>
               <div class="form-group"><label>每日鈉上限 (mg)</label><input type="number" id="goal-sodium" min="500" max="6000" required /></div>
               <div class="form-group"><label>每週有氧 (分鐘)</label><input type="number" id="goal-aerobic" min="30" max="1000" required /></div>
-              <div class="form-group"><label>每週肌力 (天數/次數)</label><input type="number" id="goal-strength" min="1" max="14" required /></div>
+              <div class="form-group"><label>每週肌力 (次，一天算 1 次)</label><input type="number" id="goal-strength" min="1" max="7" required /></div>
             </div>
             <div class="label-note" style="margin:0 0 8px;">鈉上限預設 2400 mg，是衛福部對一般成人的建議（約 6 公克鹽）。若有高血壓、腎臟或心臟疾病，請以醫師給您的數字為準。</div>
             <button type="submit" class="btn btn-primary btn-block">💾 儲存目標設定</button>
@@ -1602,7 +1603,7 @@
           </div>
           <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" />
           <div style="text-align:center;font-size: var(--t11);color:var(--muted);margin-top:12px;">
-            穩糖生活 <strong>v2.11.0</strong> • Local-First Offline PWA<br>
+            穩糖生活 <strong>v2.11.1</strong> • Local-First Offline PWA<br>
             標示「約」的內建餐點鈉含量，依衛生福利部食品藥物管理署「食品營養成分資料集」（2026-10-05）換算，採政府資料開放授權條款－第1版
           </div>
                     </div>
@@ -2110,7 +2111,7 @@
       });
 
       // ==================== 常數與預設資料 ====================
-      var APP_VERSION = "v2.11.0";
+      var APP_VERSION = "v2.11.1";
       var DB_NAME = "SteadySugarDB";
       var LS_STATE_KEY = "steady_sugar_state_v2";
       var LS_GH_KEY = "steady_sugar_gh_sync_v2";
@@ -3053,6 +3054,13 @@
         return Boolean(meal && meal.checks && meal.checks.skipped) && !(meal.items || []).some(function (it) { return it && !it.deletedAt; });
       }
 
+      // v2.11.1：標記「今天休息」（身體不適或受傷）。比照「這餐沒吃」，只要有運動紀錄，就以紀錄為準
+      // 存在點心的 checks 裡：點心不做 211 打卡，而且舊版 App 會原樣保留 checks，同步時不會弄丟
+      function isRestDay(log) {
+        return Boolean(log && log.meals && log.meals.snack && log.meals.snack.checks && log.meals.snack.checks.rest) &&
+          !(log.exercises || []).some(function (e) { return e && !e.deletedAt; });
+      }
+
       function computeDayScoreDetail(dateStr) {
         var log = state.dailyLogs[dateStr] || emptyDayLog(dateStr);
         var p = state.profile || DEFAULT_PROFILE;
@@ -3063,6 +3071,7 @@
         var habitChecks = 0, habitPossible = 0, mealRatios = [];
         var redFoods = [], redQty = 0;
 
+        var pendingMeals = []; // 還沒記錄的正餐
         var mainDone = 0, mainLogged = 0; // 三餐中「已記餐點或標記沒吃」與「已記餐點」的餐數
         MEAL_KEYS.forEach(function (m) {
           var meal = (log.meals && log.meals[m]) || { checks: {}, items: [] };
@@ -3085,7 +3094,9 @@
           if (m !== "snack") { if (items.length > 0) { mainLogged++; mainDone++; } else if (skipped) mainDone++; }
           var chk = skipped ? 0 : Object.keys(meal.checks || {}).filter(function (h) { return h !== "skipped" && meal.checks[h]; }).length;
           // v2.10.0：點心不列入 211 計分（碳水、熱量、紅燈照算）
-          if (m !== "snack" && (items.length > 0 || chk > 0)) {
+          // v2.11.1：三餐固定各 5 項，還沒記錄的餐算 0 項；標記「這餐沒吃」的不列入
+          if (m !== "snack" && !skipped) {
+            if (!items.length && !chk) pendingMeals.push(MEAL_LABELS[m]);
             habitPossible += 5;
             habitChecks += chk;
             mealRatios.push(chk / 5);
@@ -3094,10 +3105,12 @@
 
         var exList = (log.exercises || []).filter(function (e) { return e && !e.deletedAt; });
         var aerobicMin = exList.filter(function (e) { return e.type === "aerobic"; }).reduce(function (s, e) { return s + (Number(e.minutes) || 0); }, 0);
-        var strengthCount = exList.filter(function (e) { return e.type === "strength"; }).length;
+        // v2.11.1：肌力以天計算，同一天記幾筆都算 1 次
+        var strengthCount = exList.some(function (e) { return e.type === "strength"; }) ? 1 : 0;
+        var strengthMin = exList.reduce(function (s, e) { return s + (e.type === "strength" ? (Number(e.minutes) || 0) : 0); }, 0);
         var totalExMin = exList.reduce(function (s, e) { return s + (Number(e.minutes) || 0); }, 0);
         var postMin = exList.reduce(function (s, e) { return s + (e.postMeal ? (Number(e.minutes) || 0) : 0); }, 0);
-        var hasData = Boolean(itemCount > 0 || habitPossible > 0 || exList.length > 0);
+        var hasData = Boolean(itemCount > 0 || habitChecks > 0 || exList.length > 0);
 
         var carbLimit = Math.max(1, Number(p.targetCarbs) || 130);
         var kcalGoal = Math.max(1, Number(p.targetCalories) || 1700);
@@ -3120,24 +3133,23 @@
         var p211Ratio = mealRatios.length ? mealRatios.reduce(function (s, x) { return s + x; }, 0) / mealRatios.length : 0;
         var p211Earned = r1(p211Ratio * w.plate211);
         var p211Reason = mealRatios.length
-          ? "已完成 " + habitChecks + " / " + habitPossible + " 項打卡（平均 " + Math.round(p211Ratio * 100) + "%）"
-          : "尚無 211 餐盤打卡";
+          ? "已完成 " + habitChecks + " / " + habitPossible + " 項打卡（" + Math.round(p211Ratio * 100) + "%" + (pendingMeals.length ? "，" + pendingMeals.join("、") + "未記錄" : "") + "）"
+          : "三餐都標記沒吃";
 
-        var exEarned = 0, exReason = "當日尚無運動紀錄";
-        // v2.10.0：餐後運動的分鐘數以 4/3 倍計算（餐後 15 分鐘＝滿分 20 分鐘）
+        // v2.11.1：只看當天的運動；每週目標只當作說明，不影響分數
+        // 餐後運動的分鐘數以 4/3 倍計算（餐後 15 分鐘＝滿分 20 分鐘）
+        var exEarned = 0, restDay = isRestDay(log);
         var exRatio = Math.min(1, (totalExMin + postMin / 3) / 20);
-        if (totalExMin > 0) {
-          exReason = "累計運動 " + totalExMin + " 分鐘" + (postMin > 0 ? "（餐後 " + postMin + " 分鐘有加成）" : "（未勾選餐後運動）");
-        }
-        // v2.10.0：含當天的最近 7 天，有氧與肌力都達到每週目標，休息日也給滿分
-        if (hasData && exRatio < 1) {
+        var exReason = totalExMin > 0
+          ? "累計運動 " + totalExMin + " 分鐘" + (postMin > 0 ? "（餐後 " + postMin + " 分鐘有加成）" : "（未勾選餐後運動）")
+          : (dateStr === todayStr() ? "今天還沒有運動" : "這天沒有運動");
+        if (restDay) {
+          exReason = "已標記休息，改用其他項目換算成 100 分";
+        } else if (exRatio < 1) {
           var last7 = [];
           for (var di = 0; di < 7; di++) last7.push(shiftDate(dateStr, -di));
           var wk7 = sumExercise(last7);
-          if (wk7.aerobic >= p.weeklyAerobicMin && wk7.strength >= p.weeklyStrengthDays) {
-            exRatio = 1;
-            exReason = "最近 7 天有氧 " + wk7.aerobic + " 分、肌力 " + wk7.strength + " 次，已達每週目標";
-          }
+          if (wk7.aerobic >= p.weeklyAerobicMin && wk7.strength >= strengthGoal(p)) exReason += "（最近 7 天已達每週目標）";
         }
         exEarned = r1(exRatio * w.exercise);
 
@@ -3163,12 +3175,15 @@
         var items = [
           { icon: "🍚", label: "淨碳水控制", earned: cEarned, max: w.carbs, reason: cReason },
           { icon: "🥗", label: "211 餐盤與進食順序", earned: p211Earned, max: w.plate211, reason: p211Reason },
-          { icon: "🏃", label: "當日運動與餐後控糖", earned: exEarned, max: w.exercise, reason: exReason },
+          { icon: "🏃", label: "當日運動與餐後控糖", earned: exEarned, max: w.exercise, reason: exReason, excluded: restDay },
           { icon: "🥩", label: "蛋白質達標", earned: prEarned, max: w.protein, reason: prReason },
           { icon: "🔥", label: "熱量控制", earned: kEarned, max: w.calories, reason: kReason }
         ];
 
-        var positiveTotal = r1(cEarned + p211Earned + exEarned + prEarned + kEarned);
+        var rawTotal = r1(cEarned + p211Earned + exEarned + prEarned + kEarned), positiveTotal = rawTotal;
+        // 休息日：運動不列入，其他項目依比例換算成 100 分
+        var restBase = w.carbs + w.plate211 + w.protein + w.calories;
+        if (restDay && restBase > 0) positiveTotal = r1(rawTotal * 100 / restBase);
         var penaltyTotal = r1(redQty * w.redGiPenalty);
         var total = hasData ? Math.max(0, Math.min(100, Math.round(positiveTotal - penaltyTotal))) : 0;
 
@@ -3190,12 +3205,12 @@
 
         return {
           date: dateStr, hasData: hasData, total: total,
-          positiveTotal: positiveTotal, penaltyTotal: penaltyTotal,
+          positiveTotal: positiveTotal, penaltyTotal: penaltyTotal, rawTotal: rawTotal, restBase: restBase, restDay: restDay, exRatio: exRatio,
           grade: grade, gradeColor: gradeColor, items: items, redFoods: redFoods, redQty: redQty, weights: w,
           inProgress: inProgress, incomplete: incomplete, capped: capped, mainDone: mainDone, mainLogged: mainLogged,
           carbs: r1(carbs), calories: Math.round(calories), protein: r1(protein),
           sodium: Math.round(sodium), sodiumMissing: sodiumMissing, sodiumKnown: itemCount - sodiumMissing, itemCount: itemCount,
-          aerobicMin: aerobicMin, strengthCount: strengthCount, totalExMin: totalExMin
+          aerobicMin: aerobicMin, strengthCount: strengthCount, strengthMin: strengthMin, totalExMin: totalExMin
         };
       }
 
@@ -3213,16 +3228,20 @@
         return sumExercise(getWeekRange(refDateStr));
       }
 
+      // 每週最多 7 次；舊設定若超過 7，一律以 7 計算
+      function strengthGoal(p) { return Math.min(7, Number(p.weeklyStrengthDays) || DEFAULT_PROFILE.weeklyStrengthDays); }
       function sumExercise(days) {
         var aerobic = 0, strength = 0;
         days.forEach(function (d) {
           var log = state.dailyLogs[d];
           if (!log || !Array.isArray(log.exercises)) return;
+          var didStrength = false;
           log.exercises.forEach(function (ex) {
             if (!ex || ex.deletedAt) return;
             if (ex.type === "aerobic") aerobic += Number(ex.minutes) || 0;
-            if (ex.type === "strength") strength += 1;
+            if (ex.type === "strength") didStrength = true;
           });
+          if (didStrength) strength += 1;
         });
         return { days: days, aerobic: aerobic, strength: strength };
       }
@@ -3405,8 +3424,8 @@
         if (over.length) {
           txt += day + over.join("、") + "。" + (threeDone ? "三餐都記錄了，先不再加餐，明天照常吃三餐即可。" : "先不加飯麵，下一餐以青菜與少油的蛋白質為主。");
         } else if (red) {
-          txt += day + "已吃 " + red + " 項高 GI 紅燈餐點，" + (threeDone ? "餐後散步 15 分鐘，先不再加點心。"
-            : (remCarb < 14 ? "碳水只剩 " + remCarb + "g 額度，下一餐先不加澱粉，並在餐後散步 15 分鐘。" : "下一餐加強蔬菜，並在餐後散步 15 分鐘。"));
+          txt += day + "已吃 " + red + " 項高 GI 紅燈餐點，" + (threeDone ? (d.restDay ? "" : "餐後散步 15 分鐘，") + "先不再加點心。"
+            : (remCarb < 14 ? "碳水只剩 " + remCarb + "g 額度，下一餐先不加澱粉" : "下一餐加強蔬菜") + (d.restDay ? "。" : "，並在餐後散步 15 分鐘。"));
         } else if (threeDone) {
           txt += "三餐都記錄了，淨碳水與熱量都在目標內。不餓的話，不需要為了用完額度再吃。";
         } else {
@@ -3421,19 +3440,27 @@
 
       function exerciseAdviceText(wk, p, ds) {
         var today = todayStr(), end = wk.days[6];
-        var remAer = Math.max(0, p.weeklyAerobicMin - wk.aerobic), remStr = Math.max(0, p.weeklyStrengthDays - wk.strength);
+        var remAer = Math.max(0, p.weeklyAerobicMin - wk.aerobic), remStr = Math.max(0, strengthGoal(p) - wk.strength);
         var parts = [];
         if (remAer) parts.push("有氧 " + remAer + " 分鐘");
         if (remStr) parts.push("肌力 " + remStr + " 次");
         if (end < today) return parts.length ? "那一週還差" + parts.join("、") + "。" : "那一週有氧與肌力都達標！";
-        if (wk.days[0] > today) return "這一週還沒開始，目標是有氧 " + p.weeklyAerobicMin + " 分鐘、肌力 " + p.weeklyStrengthDays + " 次。";
-        if (!parts.length) return "太棒了！本週有氧與肌力雙雙達標，繼續保持餐後輕鬆散步的好習慣！";
+        if (wk.days[0] > today) return "這一週還沒開始，目標是有氧 " + p.weeklyAerobicMin + " 分鐘、肌力 " + strengthGoal(p) + " 次。";
+        // v2.11.1：分數只看當天，本週達標後仍提醒今天還差多少；標記休息時不催促運動
+        var t = computeDayScoreDetail(today);
+        if (t.restDay) return (parts.length ? "本週還差" + parts.join("、") + "。" : "本週有氧與肌力都達標了。") + "今天先好好休息，身體恢復後再慢慢" + (parts.length ? "補回。" : "開始。");
+        if (!parts.length) {
+          if (t.exRatio >= 1) return "太棒了！本週有氧與肌力都達標，今天的運動也完成了！";
+          var needPost = Math.ceil((1 - t.exRatio) * 15 - 1e-9);
+          return "本週有氧與肌力都達標了！今天" + (t.totalExMin ? "再" : "還沒運動，") + "餐後散步 " + needPost + " 分鐘，" + (normalizeScoreWeights(state.scoreWeights).exercise > 0 ? "就能拿滿今天的運動分數。" : "幫助穩定餐後血糖。");
+        }
         var left = wk.days.filter(function (x) { return x >= today; }).length, perDay = Math.ceil(remAer / left);
         var txt = "本週還差" + parts.join("、") + "。";
         // 平均每天超過 40 分鐘才補得完時，不鼓勵硬補
         if (remAer) txt += perDay > 40 ? "不必一次補完，今天餐後散步 15–20 分鐘就好，下週再平均分配。"
           : (left === 1 ? "今天可在餐後散步或超慢跑補上。" : "還有 " + left + " 天，平均每天約 " + perDay + " 分鐘，可安排在餐後散步或超慢跑。");
-        if (remStr) txt += remStr > left ? "肌力今天先做 1 次，例如深蹲或彈力帶。" : "肌力可做深蹲或彈力帶。";
+        if (remStr) txt += t.strengthCount ? "肌力一天算 1 次，今天已完成，" + (left === 1 ? "下週" : "改天") + "再安排。"
+          : (remStr > left ? "肌力今天先做 1 次，例如深蹲或彈力帶。" : "肌力可做深蹲或彈力帶。");
         return txt;
       }
 
@@ -3465,7 +3492,7 @@
         var wk = getWeekExerciseStats(activeDate);
         var aerPct = Math.min(100, Math.round((wk.aerobic / Math.max(1, p.weeklyAerobicMin)) * 100));
         setText("dash-week-aerobic", "有氧 " + wk.aerobic + " / " + p.weeklyAerobicMin + " 分");
-        setText("dash-week-strength", "肌力 " + wk.strength + " / " + p.weeklyStrengthDays + " 次");
+        setText("dash-week-strength", "肌力 " + wk.strength + " / " + strengthGoal(p) + " 次");
         setText("dash-week-badge", "有氧 " + aerPct + "%");
 
         var setBar = function (txtId, barId, val, max, unit, warnOver) {
@@ -3612,7 +3639,7 @@
         if (matched) {
           var md = matched.detail;
           setText("score-chart-detail", md.hasData
-            ? (matched.date + "｜" + md.total + "分（" + md.grade + "）｜碳水 " + fmtNum(md.carbs) + "g｜運動 " + md.totalExMin + "分")
+            ? (matched.date + "｜" + md.total + "分（" + md.grade + "）｜碳水 " + fmtNum(md.carbs) + "g｜運動 " + (md.restDay ? "休息" : md.totalExMin + "分"))
             : (matched.date + "｜當日尚無紀錄"));
           if (btn) {
             btn.style.display = "inline-flex";
@@ -3845,7 +3872,9 @@
 
       function renderExercise() {
         var p = state.profile || DEFAULT_PROFILE;
-        setText("ex-goal-label", "目標：" + p.weeklyAerobicMin + "分有氧＋" + p.weeklyStrengthDays + "次肌力/週");
+        var exDay = state.dailyLogs[activeDate], rested = isRestDay(exDay), isNow = activeDate === todayStr();
+        setText("ex-rest-note", rested ? "已標記" + (isNow ? "今天" : "這天") + "休息，運動不計分。可在「📋 明細」取消。" : "身體不適或受傷時，可到「📋 明細」標記休息。");
+        setText("ex-goal-label", "目標：" + p.weeklyAerobicMin + "分有氧＋" + strengthGoal(p) + "次肌力/週");
         if ($id("ex-date") && !$id("ex-date").value) $id("ex-date").value = activeDate;
         setText("ex-date-display", formatDateZh($id("ex-date") ? $id("ex-date").value : activeDate));
 
@@ -3915,7 +3944,7 @@
           // 平均：今天還沒過完，不計入；有紀錄但沒運動的日子算 0 分，完全沒有紀錄的日子不計入
           if (ds >= today) hasToday = true;
           else if (det.hasData) { sum += val; n++; }
-          days.push({ date: ds, val: val, post: post, postAer: postAer, postStr: postStr, aerobic: det.aerobicMin, strMin: strMin, times: det.strengthCount, hasData: det.hasData });
+          days.push({ date: ds, val: val, post: post, postAer: postAer, postStr: postStr, aerobic: det.aerobicMin, strMin: strMin, times: det.strengthCount, hasData: det.hasData, rest: det.restDay });
         }
         var G = chartGeom(box, String(Math.round(maxV)), days.length, 130, 34);
         var yFor = function (v) { return G.pT + ((maxV - v) / Math.max(1, maxV)) * G.plotH; };
@@ -3944,7 +3973,7 @@
         box.innerHTML = svg;
 
         setText("ex-trend-summary", isStr
-          ? "共 " + times + " 次｜每週目標 " + p.weeklyStrengthDays + " 次"
+          ? "共 " + times + " 次｜每週目標 " + strengthGoal(p) + " 次"
           : "共 " + total + " 分｜每週目標 " + p.weeklyAerobicMin + " 分");
         setText("ex-post-sum", "餐後 " + postTotal + " 分");
         setText("ex-other-sum", "其他 " + (total - postTotal) + " 分");
@@ -3952,7 +3981,7 @@
         setText("ex-avg-note", (n ? n + " 天有紀錄" : "還沒有可計算的日子") + (hasToday ? "，不含今天" : ""));
         var m = selectedExBarDate ? days.find(function (x) { return x.date === selectedExBarDate; }) : null;
         setText("ex-chart-detail", m
-          ? m.date + "｜" + (m.aerobic || m.times ? "有氧 " + m.aerobic + " 分" + (m.postAer ? "（餐後 " + m.postAer + " 分）" : "") + "｜肌力 " + (m.times ? m.times + " 次 " + m.strMin + " 分" + (m.postStr ? "（餐後 " + m.postStr + " 分）" : "") : "0 次") : (m.hasData ? "這天沒有運動" : "當日尚無紀錄"))
+          ? m.date + "｜" + (m.aerobic || m.times ? "有氧 " + m.aerobic + " 分" + (m.postAer ? "（餐後 " + m.postAer + " 分）" : "") + "｜肌力 " + (m.times ? m.times + " 次 " + m.strMin + " 分" + (m.postStr ? "（餐後 " + m.postStr + " 分）" : "") : "0 次") : (m.rest ? "這天標記休息" : m.hasData ? "這天沒有運動" : "當日尚無紀錄"))
           : (total || times ? "點擊長條可查看該日運動" : "這段期間沒有" + (isStr ? "肌力訓練" : "有氧運動") + "紀錄"));
       }
 
@@ -3980,7 +4009,7 @@
         if ($id("goal-protein")) $id("goal-protein").value = p.targetProtein;
         if ($id("goal-sodium")) $id("goal-sodium").value = p.targetSodium;
         if ($id("goal-aerobic")) $id("goal-aerobic").value = p.weeklyAerobicMin;
-        if ($id("goal-strength")) $id("goal-strength").value = p.weeklyStrengthDays;
+        if ($id("goal-strength")) $id("goal-strength").value = strengthGoal(p);
 
         syncWeightInputsFromState();
         renderHealthMetrics();
@@ -4064,6 +4093,7 @@
           var rows = bd.items.map(function (it) {
             var pct = it.max > 0 ? Math.min(100, Math.round((it.earned / it.max) * 100)) : 0;
             var cls = pct >= 80 ? "fill-green" : (pct >= 50 ? "fill-amber" : "fill-red");
+            if (it.excluded) return '<div class="breakdown-row"><div class="breakdown-head"><span>' + it.icon + ' ' + it.label + '</span><span style="color:var(--text-soft);">不計分</span></div><div class="breakdown-reason">' + escHtml(it.reason) + '</div></div>';
             return '<div class="breakdown-row">' +
               '<div class="breakdown-head"><span>' + it.icon + ' ' + it.label + '</span><span style="color:var(--primary);">' + fmtNum(it.earned) + ' / ' + it.max + ' 分</span></div>' +
               '<div class="prog-track" style="height:7px;"><div class="prog-fill ' + cls + '" style="width:' + pct + '%;"></div></div>' +
@@ -4084,7 +4114,7 @@
               '<div style="display:flex;align-items:baseline;gap:4px;"><span class="score-num">' + bd.total + '</span><span style="font-size: var(--t12);font-weight:700;color:var(--muted);">/ 100 分</span></div></div>' +
               '<span class="badge ' + bd.gradeColor + '" style="font-size: var(--t12);padding:5px 10px;">' + bd.grade + '</span>' +
             '</div>' + rows + penHtml +
-            '<div class="chart-detail">正向得分 ' + fmtNum(bd.positiveTotal) + ' − 紅燈扣分 ' + fmtNum(bd.penaltyTotal) + ' ＝ 最終得分 ' + bd.total + ' 分（區間 0–100）' + (bd.incomplete ? '<br>三餐沒有都記錄，不列入平均評分。沒吃的那餐可在「📋 明細」標記' : '') + (bd.capped ? '<br>碳水或熱量超過目標 10%，等級最高為「穩步微調」' : '') + '</div>');
+            '<div class="chart-detail">' + (bd.restDay && bd.restBase > 0 ? '其他項目 ' + fmtNum(bd.rawTotal) + ' / ' + bd.restBase + ' 分，換算成 ' + fmtNum(bd.positiveTotal) + ' 分<br>' : '') + '正向得分 ' + fmtNum(bd.positiveTotal) + ' − 紅燈扣分 ' + fmtNum(bd.penaltyTotal) + ' ＝ 最終得分 ' + bd.total + ' 分（區間 0–100）' + (bd.incomplete ? '<br>三餐沒有都記錄，不列入平均評分。沒吃的那餐可在「📋 明細」標記' : '') + (bd.capped ? '<br>碳水或熱量超過目標 10%，等級最高為「穩步微調」' : '') + '</div>');
         }
         openModal("modal-score-detail");
       }
@@ -5730,7 +5760,8 @@
 
       function renderActiveDateBars() {
         var label = formatDateShort(activeDate);
-        document.querySelectorAll(".js-active-date-text").forEach(function (el) { el.textContent = label; });
+        var shortLabel = label.replace(/^(\d+)年(\d+)月(\d+)日/, "$1/$2/$3");
+        document.querySelectorAll(".js-active-date-text").forEach(function (el) { el.textContent = shortLabel; });
         document.querySelectorAll("input.js-active-date").forEach(function (inp) { if (inp.value !== activeDate) inp.value = activeDate; });
         var isToday = activeDate === todayStr();
         if ($id("date-past-note")) $id("date-past-note").style.display = isToday ? "none" : "";
@@ -5812,7 +5843,7 @@
         var exs = (log.exercises || []).filter(function (ex) { return ex && !ex.deletedAt; });
         html += '<div class="dd-section">' +
           '<div class="dd-section-head"><strong style="font-size: var(--t13_5);">🏃 運動</strong><span class="meta">' +
-            (exs.length ? '有氧 ' + det.aerobicMin + ' 分｜肌力 ' + det.strengthCount + ' 次' : '未記錄') + '</span></div>';
+            (exs.length ? '有氧 ' + det.aerobicMin + ' 分｜肌力 ' + det.strengthMin + ' 分' : (det.restDay ? '休息' : '未記錄')) + '</span></div>';
         html += exs.map(function (ex) {
           var ico = ex.type === "strength" ? "🏋️" : "🏃";
           return '<div class="list-item">' +
@@ -5823,7 +5854,9 @@
             '<button type="button" class="btn btn-xs btn-soft" data-action="open-edit-ex" data-date="' + ds + '" data-ex-id="' + escHtml(ex.id) + '">✎ 編輯</button>' +
           '</div>';
         }).join("");
-        html += '<button type="button" class="btn btn-xs btn-soft" style="margin-top:6px;" data-action="dd-add-ex">＋ 新增運動</button></div>';
+        html += '<button type="button" class="btn btn-xs btn-soft" style="margin-top:6px;" data-action="dd-add-ex">＋ 新增運動</button>' +
+          (exs.length ? '' : '<button type="button" class="btn btn-xs' + (det.restDay ? ' btn-primary' : '') + '" style="margin:6px 0 0 8px;" aria-pressed="' + det.restDay + '" data-action="dd-toggle-rest">' + (det.restDay ? '✓ ' : '') + (ds === todayStr() ? '今天休息' : '這天休息') + '</button>') +
+          '</div>';
         setHtml("dd-body", html);
       }
 
@@ -6067,6 +6100,13 @@
             if (!sm) return;
             sm.checks.skipped = !sm.checks.skipped;
             sm.checksUpdatedAt = now;
+            await saveState(); renderAll(); markDirty(); return;
+          }
+          if (act === "dd-toggle-rest") {
+            if (!state.dailyLogs[activeDate]) state.dailyLogs[activeDate] = emptyDayLog(activeDate);
+            var rm = state.dailyLogs[activeDate].meals.snack;
+            rm.checks.rest = !rm.checks.rest;
+            rm.checksUpdatedAt = now;
             await saveState(); renderAll(); markDirty(); return;
           }
           if (act === "dd-toggle-habit") {
@@ -6799,7 +6839,7 @@
               targetProtein: Math.max(20, Number($id("goal-protein").value) || 75),
               targetSodium: Math.max(500, Number($id("goal-sodium").value) || 2400),
               weeklyAerobicMin: Math.max(30, Number($id("goal-aerobic").value) || 150),
-              weeklyStrengthDays: Math.max(1, Number($id("goal-strength").value) || 2),
+              weeklyStrengthDays: Math.min(7, Math.max(1, Number($id("goal-strength").value) || 2)),
               updatedAt: now
             };
             await saveState(); renderAll(); markDirty(); showToast("✓ 已儲存個人控糖目標"); return;
